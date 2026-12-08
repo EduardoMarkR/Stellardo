@@ -1,0 +1,16 @@
+{
+  "name": "stellardo-mobile",
+  "version": "1.2.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "prebuild:android": "node scripts/gradle-compatibility.js && expo prebuild --platform android --no-install"
+  },
+  "dependencies": {
+    "expo": "56.0.24",
+    "react": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "5.7.0"
+  }
+}

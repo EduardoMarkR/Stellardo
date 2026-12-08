@@ -51,7 +51,7 @@ Para testar o vínculo, crie uma conta de teste em cada um de dois perfis de nav
 
 ## Android
 
-O aplicativo Android inclui as telas do Stellardo, usa login direto e sincroniza os registros pelo projeto Supabase. A pasta `android` contém o código e o script de geração do APK. [Instalação e compilação do APK](android/README.md) · [Backend Supabase](supabase/README.md)
+O aplicativo Android usa Expo e React Native, inclui as telas do Stellardo no APK e sincroniza os registros pela Edge Function do Supabase. [Instalação e primeiro acesso](android/README.md) · [Compilação Expo](mobile/README.md) · [Backend Supabase](supabase/README.md)
 
 ## Dados e integrações
 

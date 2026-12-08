@@ -8,6 +8,10 @@ Em **Criar conta**, use o e-mail autorizado e o código único de primeiro acess
 
 ## Compilar o APK
 
+Para a versão atual, use a [compilação Expo](../mobile/README.md).
+
+### Compilação da versão 1.1.0
+
 O build usa OpenJDK 21, Android SDK Platform 36 e Build Tools 36.0.0. Extraia os pacotes oficiais em `.stellardo-tools/android-downloads/jdk`, `.stellardo-tools/android-downloads/platform` e `.stellardo-tools/android-downloads/build`.
 
 ```powershell
