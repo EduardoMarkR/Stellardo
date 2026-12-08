@@ -48,37 +48,45 @@ function findRoom(code, store) {
   return room;
 }
 
-export function createRoom({ mode, profile }, store = rooms) {
-  if (!Object.hasOwn(cards, mode) || !names.includes(profile)) throw problem(400, 'Escolha o jogo e seu perfil.');
+export function createRoom({ mode, profile }, store = rooms, user) {
+  if (!Object.hasOwn(cards, mode) || (!user && !names.includes(profile))) throw problem(400, 'Escolha um jogo válido.');
   for (const [code, room] of store) if (room.expires <= Date.now()) store.delete(code);
   if (store.size >= 200) throw problem(503, 'Não há espaço para outra sala agora.');
   let code;
   do {
     code = [...randomBytes(8)].map(byte => alphabet[byte & 31]).join('');
   } while (store.has(code));
-  const host = names.indexOf(profile);
+  const host = user ? 0 : names.indexOf(profile);
   const token = secret();
   const tokens = [null, null];
   tokens[host] = token;
-  const room = { code, mode, host, tokens, expires: Date.now() + lifetime };
+  const room = { code, mode, host, tokens, expires: Date.now() + lifetime,
+    ...(user && { players: [{ id: user.id, name: user.name }, null] }) };
   room.state = freshState(room);
   store.set(code, room);
   return { token, state: project(room, host) };
 }
 
-export function joinRoom(code, store = rooms) {
+export function joinRoom(code, store = rooms, user) {
   const room = findRoom(code, store);
+  if (room.players) {
+    if (!user) throw problem(401, 'Entre na sua conta para participar.');
+    if (room.players.some(person => person?.id === user.id)) throw problem(409, 'Sua conta já está nesta sala.');
+  }
   if (room.tokens.every(Boolean)) throw problem(409, 'Esta sala já tem dois participantes.');
   const guest = 1 - room.host;
   const token = secret();
   room.tokens[guest] = token;
+  if (room.players) room.players[guest] = { id: user.id, name: user.name };
   room.state = freshState(room);
   return { token, state: project(room, guest) };
 }
 
-function player(room, token) {
+function player(room, token, user) {
   const index = room.tokens.indexOf(token);
-  if (!token || index < 0) throw problem(401, 'Seu acesso a esta sala expirou.');
+  if (!token || index < 0 || (room.players && room.players[index]?.id !== user?.id)) {
+    throw problem(401, 'Seu acesso a esta sala expirou.');
+  }
   return index;
 }
 
@@ -106,7 +114,8 @@ function project(room, self) {
   const { mode, state } = room;
   if (mode === 'quick') finishClock(state);
   const common = {
-    code: room.code, mode, self, profile: names[self], partner: names[1 - self], host: room.host === self,
+    code: room.code, mode, self, profile: room.players ? room.players[self]?.name : names[self],
+    partner: room.players ? room.players[1 - self]?.name ?? null : names[1 - self], host: room.host === self,
     phase: state.phase, round: state.round, turn: state.turn, score: state.score, ready: state.ready
   };
   if (state.phase === 'waiting') return common;
@@ -128,9 +137,9 @@ function project(room, self) {
   return { ...common, options: cards.vote, own: state.selected[self], winners: state.phase === 'done' ? voteResult(state.selected) : null };
 }
 
-export function readRoom(code, token, store = rooms) {
+export function readRoom(code, token, store = rooms, user) {
   const room = findRoom(code, store);
-  return project(room, player(room, token));
+  return project(room, player(room, token, user));
 }
 
 function requireTurn(condition) {
@@ -228,9 +237,9 @@ function playVote(room, self, move) {
   if (room.state.selected.every(selection => selection.length === 3)) room.state.phase = 'done';
 }
 
-export function playRoom(code, token, move, store = rooms) {
+export function playRoom(code, token, move, store = rooms, user) {
   const room = findRoom(code, store);
-  const self = player(room, token);
+  const self = player(room, token, user);
   const { state, mode } = room;
   requireTurn(state.phase !== 'waiting' && move.round === state.round);
   if (move.type === 'again') {

@@ -178,13 +178,13 @@ function coachSnapshot(pair, wallet, month, scope) {
     expenseRecords: entries.filter(entry => entry.type === 'expense' || entry.type === 'bill').length };
 }
 
-export async function financeCoachRequest(token, expected, input, allowAI) {
+export async function financeCoachRequest(token, expected, input, allowAI, responder) {
   const { type, scope, month } = input;
   if (!['summary', 'ask'].includes(type) || !['personal', 'house'].includes(scope)
     || typeof month !== 'string' || !/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) {
     throw issue(400, 'Escolha o mês e o tipo de resumo.');
   }
-  const available = allowAI && openAIReady();
+  const available = allowAI && (Boolean(responder) || openAIReady());
   if (type === 'ask' && input.agreed !== true) throw issue(400, 'Autorize o envio da conversa e dos totais selecionados.');
   const { account, context, linked } = await asCouple(token, expected, (pair, user) => {
     const current = coachSnapshot(pair, user.wallet, month, scope);
@@ -202,7 +202,7 @@ export async function financeCoachRequest(token, expected, input, allowAI) {
     throw issue(400, 'Escreva uma pergunta de até 800 caracteres.');
   }
   limit({ id: account }, 'coach');
-  const response = await requestOpenAI({ instructions: coachInstructions, max_output_tokens: 1100,
+  const response = await (responder || requestOpenAI)({ instructions: coachInstructions, max_output_tokens: 1100,
     input: JSON.stringify({ resumo: context, ultimasMensagens: history.map(({ role, text }) => ({ role, text })), pergunta: question }) });
   const reply = response.trim().slice(0, 1500);
   if (!reply) throw issue(502, 'A IA retornou uma resposta vazia. Tente novamente.');

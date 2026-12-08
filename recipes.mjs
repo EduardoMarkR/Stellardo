@@ -100,6 +100,46 @@ const recipes = [
     title: 'Salada de milho, tomate e queijo', minutes: 15,
     uses: [['corn', '1 lata'], ['tomato', '2 unidades'], ['cheese', '100 g'], ['lime', '½ unidade'], ['oil', '1 colher de sopa'], ['salt', 'a gosto']],
     steps: [['Primeira pessoa', 'Corte os tomates e o queijo em cubos pequenos.'], ['Segunda pessoa', 'Escorra o milho, esprema o limão e misture o suco com azeite e sal.'], ['Juntos', 'Misturem milho, tomate e queijo, reguem com o tempero e sirvam em duas tigelas.']]
+  },
+  {
+    title: 'Tostadas de tomate e queijo', minutes: 15,
+    uses: [['bread', '4 fatias'], ['tomato', '2 unidades'], ['cheese', '100 g']],
+    steps: [['Primeira pessoa', 'Corte o tomate e o queijo em fatias finas.'], ['Segunda pessoa', 'Doure os dois lados do pão em uma frigideira seca.'], ['Juntos', 'Montem as tostadas, voltem à frigideira tampada em fogo baixo e aqueçam até o queijo derreter.']]
+  },
+  {
+    title: 'Ovos mexidos com queijo no pão', minutes: 12,
+    uses: [['egg', '4 unidades'], ['bread', '4 fatias'], ['cheese', '60 g'], ['oil', '1 colher de chá'], ['salt', '1 pitada']],
+    steps: [['Primeira pessoa', 'Toste o pão e rale o queijo.'], ['Segunda pessoa', 'Bata os ovos com o sal e cozinhe em fogo baixo no óleo, mexendo até firmarem.'], ['Juntos', 'Misturem o queijo aos ovos quentes e distribuam sobre as torradas.']]
+  },
+  {
+    title: 'Bolinho de cenoura e aveia na frigideira', minutes: 22,
+    uses: [['carrot', '1 grande'], ['oats', '6 colheres de sopa'], ['egg', '2 unidades'], ['oil', '1 colher de chá'], ['salt', '1 pitada']],
+    steps: [['Primeira pessoa', 'Rale fino a cenoura e pressione de leve para tirar o excesso de líquido.'], ['Segunda pessoa', 'Misture os ovos, a aveia e o sal.'], ['Juntos', 'Juntem a cenoura e façam porções pequenas na frigideira untada. Cozinhem em fogo médio-baixo, virando até firmar dos dois lados.']]
+  },
+  {
+    title: 'Macarrão com abobrinha dourada', minutes: 24,
+    uses: [['pasta', '180 g'], ['zucchini', '1 unidade'], ['garlic', '2 dentes'], ['oil', '1 colher de sopa'], ['salt', 'a gosto']],
+    steps: [['Primeira pessoa', 'Cozinhe o macarrão conforme a embalagem e reserve meia xícara da água do cozimento.'], ['Segunda pessoa', 'Fatie a abobrinha e doure no óleo. Junte o alho picado no final.'], ['Juntos', 'Misturem a massa com a abobrinha e um pouco da água reservada. Ajustem o sal e sirvam.']]
+  },
+  {
+    title: 'Batata amassada com atum e limão', minutes: 25,
+    uses: [['potato', '350 g'], ['tuna', '1 lata'], ['lime', '½ unidade'], ['oil', '1 colher de sopa'], ['salt', 'a gosto']],
+    steps: [['Primeira pessoa', 'Corte e cozinhe as batatas em água até ficarem macias.'], ['Segunda pessoa', 'Escorra o atum e misture com o suco do limão, o azeite e o sal.'], ['Juntos', 'Amassem grosseiramente as batatas, misturem ao atum e dividam em duas porções.']]
+  },
+  {
+    title: 'Abobrinha recheada com frango', minutes: 35,
+    uses: [['zucchini', '2 unidades'], ['chicken', '180 g'], ['tomato', '1 unidade'], ['cheese', '60 g'], ['oil', '1 colher de chá']],
+    steps: [['Primeira pessoa', 'Corte as abobrinhas ao meio, retire parte do miolo e leve ao forno a 200 °C por 12 minutos.'], ['Segunda pessoa', 'Refogue no óleo o miolo picado com tomate, junte o frango cozido e aqueça bem.'], ['Juntos', 'Recheiem as metades com o frango, cubram com queijo e retornem ao forno até gratinar.']]
+  },
+  {
+    title: 'Pasta de grão-de-bico com torradas', minutes: 16,
+    uses: [['chickpea', '1½ xícara'], ['bread', '4 fatias'], ['lime', '½ unidade'], ['garlic', '1 dente'], ['oil', '1 colher de sopa'], ['salt', 'a gosto']],
+    steps: [['Primeira pessoa', 'Toste o pão e esprema o limão.'], ['Segunda pessoa', 'Amasse o grão-de-bico escorrido com o azeite, o sal e o alho ralado.'], ['Juntos', 'Misturem o limão, ajustem a textura com uma colher de água se necessário e sirvam com as torradas.']]
+  },
+  {
+    title: 'Panqueca de tapioca com banana', minutes: 16,
+    uses: [['tapioca', '4 colheres de sopa'], ['egg', '2 unidades'], ['banana', '2 unidades'], ['oil', '1 colher de chá']],
+    steps: [['Primeira pessoa', 'Bata os ovos com a goma até a mistura ficar homogênea.'], ['Segunda pessoa', 'Fatie as bananas e unte uma frigideira.'], ['Juntos', 'Façam duas panquecas, dourando os dois lados até a massa firmar. Recheiem com a banana e dobrem.']]
   }
 ];
 
@@ -126,5 +166,6 @@ export function matchRecipes(input, hasStaples = false) {
     return { title: recipe.title, minutes: recipe.minutes, steps: recipe.steps, items, missing, matches };
   }).filter(recipe => recipe.matches > 0)
     .sort((a, b) => a.missing - b.missing || b.matches - a.matches || a.minutes - b.minutes);
-  return { choices: choices.filter(recipe => recipe.missing === choices[0]?.missing).slice(0, 6), unrecognized };
+  const nearest = choices[0]?.missing ?? 0;
+  return { choices: choices.filter(recipe => recipe.missing <= nearest + 2).slice(0, 12), unrecognized };
 }

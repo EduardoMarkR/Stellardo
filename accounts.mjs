@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, randomInt, randomUUID, scrypt as derive, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -68,6 +69,9 @@ const publicUser = user => ({ id: user.id, name: user.name, email: user.email })
 
 function sessionUser(database, token) {
   if (!token) return null;
+  if (typeof token === 'object') {
+    return database.users.find(user => user.authId === token.authId && user.email === token.email) ?? null;
+  }
   const hash = hashToken(token);
   const session = database.sessions.find(item => item.hash === hash && item.expires > Date.now());
   return session ? database.users.find(user => user.id === session.user) : null;
@@ -120,7 +124,7 @@ export function authenticate(input, signup, request, access) {
       database.users.push(user);
     } else {
       const actual = await scrypt(password, user?.salt ?? 'stellardo-login-placeholder', 64);
-      const expected = user ? Buffer.from(user.passwordHash, 'hex') : Buffer.alloc(64);
+      const expected = user?.passwordHash ? Buffer.from(user.passwordHash, 'hex') : Buffer.alloc(64);
       const valid = timingSafeEqual(actual, expected);
       if (!user || !valid) throw failure(401, 'E-mail ou senha incorretos.');
     }
@@ -129,6 +133,38 @@ export function authenticate(input, signup, request, access) {
     database.sessions = database.sessions.filter(item => item.expires > Date.now() && item.hash !== previous);
     database.sessions.push({ user: user.id, hash: hashToken(token), expires: Date.now() + lifetime });
     return { token, user: publicUser(user) };
+  }, true);
+}
+
+export function ensureAuthProfile(identity, input, publicSignup = false) {
+  return transaction(async database => {
+    const { authId, email, displayName } = identity;
+    if (!publicSignup && !database.cloud?.allowedEmails?.includes(email)) {
+      throw failure(403, 'Este e-mail não tem acesso ao Stellardo.');
+    }
+    const bound = database.users.find(user => user.authId === authId);
+    if (bound && bound.email !== email) throw failure(409, 'O e-mail da conta Stellardo mudou.');
+    if (bound) return { user: publicUser(bound) };
+    const existing = database.users.find(user => user.email === email);
+    if (existing) {
+      if (existing.authId) throw failure(409, 'Esta conta já está associada a outro login.');
+      const password = input?.password;
+      if (typeof password !== 'string' || password.length < 8 || password.length > 120) {
+        throw Object.assign(failure(409, 'Informe a senha que você usava no Stellardo para manter seus registros.'), { code: 'previous_password_required' });
+      }
+      const actual = await scrypt(password, existing.salt, 64);
+      if (!timingSafeEqual(actual, Buffer.from(existing.passwordHash, 'hex'))) {
+        throw Object.assign(failure(403, 'A senha anterior está incorreta.'), { code: 'previous_password_required' });
+      }
+      existing.authId = authId;
+      return { user: publicUser(existing) };
+    }
+    const name = typeof displayName === 'string' ? displayName.trim().slice(0, 60) : '';
+    if (name.length < 2) throw failure(400, 'Informe o nome no cadastro.');
+    const created = { id: randomUUID(), authId, name, email, wallet: emptyWallet() };
+    database.users.push(created);
+    if (database.cloud?.ownerSetup?.email === email) delete database.cloud.ownerSetup;
+    return { user: publicUser(created) };
   }, true);
 }
 

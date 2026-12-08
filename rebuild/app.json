@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Stellardo",
+    "slug": "stellardo",
+    "owner": "marksolutions",
+    "version": "1.4.1",
+    "scheme": "stellardo",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "icon": "./assets/marca-coracao.png",
+    "android": {
+      "package": "br.com.stellardo.app",
+      "versionCode": 6,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      ["expo-camera", { "recordAudioAndroid": false, "barcodeScannerEnabled": true }]
+    ],
+    "extra": {
+      "eas": { "projectId": "36a241e1-ad18-4cb3-abbd-856549cf9441" }
+    }
+  }
+}

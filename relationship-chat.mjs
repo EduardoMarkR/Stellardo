@@ -26,8 +26,8 @@ function append(room, message) {
   room.messages = room.messages.slice(-100);
 }
 
-export async function relationshipRequest(token, expected, action, allowAI) {
-  const available = allowAI && openAIReady();
+export async function relationshipRequest(token, expected, action, allowAI, responder) {
+  const available = allowAI && (Boolean(responder) || openAIReady());
   const access = (update, write) => asCouple(token, expected, (pair, user, members) => {
     if (!pair) {
       if (!action) return { linked: false };
@@ -78,7 +78,7 @@ export async function relationshipRequest(token, expected, action, allowAI) {
   busy.add(action.pairId);
   cooldowns.set(action.pairId, now + 15_000);
   try {
-    const text = (await requestOpenAI({ instructions, input: JSON.stringify(context.history), max_output_tokens: 850 })).trim();
+    const text = (await (responder || requestOpenAI)({ instructions, input: JSON.stringify(context.history), max_output_tokens: 850 })).trim();
     if (!text) throw failure(502, 'A IA retornou uma resposta vazia.');
     return await access((pair, user, members) => {
       const room = pair.relationship;

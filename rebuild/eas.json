@@ -1,0 +1,12 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "credentialsSource": "local",
+      "env": { "EXPO_PUBLIC_STELLARDO_PREVIEW": "false" },
+      "android": { "buildType": "apk" }
+    },
+    "production": {}
+  }
+}

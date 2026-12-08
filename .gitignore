@@ -12,6 +12,9 @@ node_modules/
 /mobile/android/
 /mobile/ios/
 /mobile/cloud-settings.generated.js
+/rebuild/.expo/
+/rebuild/dist/
 *.jks
 *.keystore
 *.p12
+/rebuild/credentials.json

@@ -17,3 +17,11 @@ node supabase/import-records.mjs REFERENCIA_DO_PROJETO --empty
 Defina `STELLARDO_MIGRATION_EMAILS` com os dois endereços permitidos, separados por vírgula, começando pelo proprietário que fará o primeiro cadastro. A opção `--empty` gera um código local de uso único válido por sete dias. Autorize qualquer importação de dados antigos separadamente antes de enviar um arquivo ao projeto.
 
 O APK e o backend compartilham a configuração do gateway público, enquanto as chaves de serviço, os códigos de primeiro acesso e os registros de usuários ficam fora do repositório. Antes de trocar a configuração legada do gateway, adapte e teste em conjunto o APK e a função.
+
+## Login da reconstrução Android
+
+A revisão da função aceita sessões do Supabase Auth junto com as sessões legadas. O gateway continua usando a chave pública do projeto. O cliente Android envia seu token do Supabase Auth separadamente. A função valida o token com o serviço Auth antes de acessar os registros.
+
+A chamada de perfil mantém o identificador das contas antigas e exige a senha anterior para confirmar a transferência do acesso. Não reinicialize a tabela de estado durante a atualização da função. Para um projeto de lançamento aberto, `STELLARDO_PUBLIC_SIGNUP=true` permite que qualquer conta confirmada no Supabase Auth tenha um perfil Stellardo. Sem essa configuração, a função mantém a lista de e-mails autorizados do ambiente privado.
+
+Mantenha a confirmação de e-mail habilitada no Supabase e autorize o redirecionamento `stellardo://auth/confirm`. O cadastro do app usa nome, e-mail e senha. O convite em Compartilhados é usado depois para vincular as contas.

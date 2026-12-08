@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { accessCouple, accessWallet, asCouple, authenticate, cloudAccountInfo, configureAccountStore, getSession, logout } from './accounts.mjs';
+import { accessCouple, accessWallet, asCouple, authenticate, cloudAccountInfo, configureAccountStore, ensureAuthProfile, getSession, logout } from './accounts.mjs';
 import { createRoom, joinRoom, playRoom, readRoom } from './game-rooms.mjs';
 import { financeCoachRequest, financeRequest, openAIReady } from './financial-connections.mjs';
 import { relationshipRequest } from './relationship-chat.mjs';
 import { updateTasks } from './household-tasks.mjs';
 import { liveRecords } from './live-records.mjs';
+import { readCoupleActivity, recordCoupleActivity } from './couple-activity.mjs';
 
 export const appOrigin = 'https://appassets.androidplatform.net';
 const failure = (status, message) => Object.assign(new Error(message), { status });
@@ -53,7 +54,7 @@ function validInitialState(snapshot) {
     && (!snapshot.couples || (Array.isArray(snapshot.couples) && snapshot.couples.every(pair => pair?.members?.length === 2 && pair.members.every(id => ids.has(id)))));
 }
 
-export function createCloudHandler(store) {
+export function createCloudHandler(store, verifyAuth, ai, { publicSignup = false } = {}) {
   configureAccountStore(store);
 
   async function restrict(key, maximum) {
@@ -64,7 +65,7 @@ export function createCloudHandler(store) {
     const caller = request.headers.get('origin');
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
     if (caller === appOrigin) Object.assign(headers, { 'Access-Control-Allow-Origin': caller,
-      'Access-Control-Allow-Headers': 'Authorization, Apikey, Content-Type, X-Stellardo-Authorization, X-Stellardo-Account, X-Stellardo-Session',
+      'Access-Control-Allow-Headers': 'Authorization, Apikey, Content-Type, X-Stellardo-Authorization, X-Stellardo-Account, X-Stellardo-Session, X-Stellardo-Supabase',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '300' });
     const json = (value, status = 200) => Response.json(value, { status, headers });
     if (caller && caller !== appOrigin) return json({ error: 'Abra pelo app Stellardo.' }, 403);
@@ -73,7 +74,7 @@ export function createCloudHandler(store) {
     try {
       const path = new URL(request.url).pathname.replace(/^\/functions\/v1\/stellardo(?=\/|$)|^\/stellardo(?=\/|$)/, '');
       const signed = request.headers.get('x-stellardo-authorization');
-      const token = bearer(signed, 43);
+      const legacyToken = bearer(signed, 43);
       const expected = request.headers.get('x-stellardo-account');
       const method = request.method;
       if (path === '/health' && method === 'GET') return json({ ok: true, service: 'stellardo' });
@@ -85,25 +86,41 @@ export function createCloudHandler(store) {
         if (!await store.bootstrap(digest(secret), payload)) throw failure(403, 'Inicialização indisponível.');
         return json({ imported: payload.users.length });
       }
-      if (path === '/api/session' && method === 'GET') return json(await getSession(token));
       if (['/api/login', '/api/signup'].includes(path) && method === 'POST') {
         const body = await readInput(request, 4096);
         const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
         const { allowedEmails } = await cloudAccountInfo();
         if (!allowedEmails.includes(email)) throw failure(401, 'E-mail ou senha incorretos.');
         await restrict('login:' + email, 20);
-        const adapter = { headers: { cookie: token ? 'stellardo_session=' + token : '' }, socket: { remoteAddress: email } };
+        const adapter = { headers: { cookie: legacyToken ? 'stellardo_session=' + legacyToken : '' }, socket: { remoteAddress: email } };
         const result = await authenticate(body, path === '/api/signup', adapter, { email, allowedEmails, cloud: true });
         return json(result);
       }
+      const authHeader = request.headers.get('x-stellardo-supabase');
+      let identity;
+      if (authHeader) {
+        const jwt = authHeader.match(/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/)?.[1];
+        if (!jwt || jwt.length > 10000) throw failure(401, 'Sessão inválida.');
+        if (!verifyAuth) throw failure(503, 'O login novo ainda não está disponível.');
+        identity = await verifyAuth(jwt);
+        if (!identity) throw failure(401, 'Sessão inválida ou e-mail ainda não confirmado.');
+      }
+      const token = identity ?? legacyToken;
+      if (path === '/api/auth/profile' && method === 'POST') {
+        if (!identity) throw failure(401, 'Entre na sua conta para continuar.');
+        const input = await readInput(request, 4096);
+        await restrict('auth-profile:' + identity.authId, 20);
+        return json(await ensureAuthProfile(identity, input, publicSignup));
+      }
+      if (path === '/api/session' && method === 'GET') return json(await getSession(token));
       if (path === '/api/logout' && method === 'POST') {
-        await logout(token, expected);
+        if (!identity) await logout(token, expected);
         return json({ user: null });
       }
 
       const game = /^\/api\/games\/rooms(?:\/([A-Z2-9]{8})(?:\/(join|play))?)?$/.exec(path);
       if (game) {
-        const { user } = await getSession(bearer(request.headers.get('x-stellardo-session'), 43));
+        const { user } = await getSession(identity ?? bearer(request.headers.get('x-stellardo-session'), 43));
         if (!user) throw failure(401, 'Entre no Stellardo para abrir o jogo.');
         const [, code, action] = game;
         if ((!code && method !== 'POST') || (code && method !== (action ? 'POST' : 'GET'))) throw failure(405, 'Ação de jogo inválida.');
@@ -112,8 +129,8 @@ export function createCloudHandler(store) {
         const result = await store.transaction('games', record => {
           const rooms = new Map(Object.entries(record));
           const roomToken = bearer(signed, 32);
-          const state = !code ? createRoom(data, rooms) : action === 'join' ? joinRoom(code, rooms)
-            : action === 'play' ? playRoom(code, roomToken, data, rooms) : readRoom(code, roomToken, rooms);
+          const state = !code ? createRoom(data, rooms, user) : action === 'join' ? joinRoom(code, rooms, user)
+            : action === 'play' ? playRoom(code, roomToken, data, rooms, user) : readRoom(code, roomToken, rooms, user);
           if (method === 'POST') {
             for (const key of Object.keys(record)) if (!rooms.has(key)) delete record[key];
             Object.assign(record, Object.fromEntries(rooms));
@@ -135,15 +152,22 @@ export function createCloudHandler(store) {
         }
         return json(await accessCouple(token, expected, body));
       }
-      if (path === '/api/records') return json(await asCouple(token, expected, (pair, user, members) => liveRecords(pair, user, members, body), Boolean(body)));
+      if (path === '/api/records') return json(await asCouple(token, expected, (pair, user, members) => {
+        const previous = body && pair?.records?.[body.kind]?.value;
+        const result = liveRecords(pair, user, members, body);
+        if (body) recordCoupleActivity(pair, user, body.kind, previous ?? [], body.value);
+        return result;
+      }, Boolean(body)));
+      if (path === '/api/notifications') return json(await asCouple(token, expected,
+        (pair, user) => readCoupleActivity(pair, user, body), Boolean(body)));
       if (path === '/api/chores') return json(await asCouple(token, expected, (pair, user, members) => {
         if (body && (!pair || pair.id !== body.pairId)) throw failure(409, 'O vínculo mudou. Reabra a lista de afazeres.');
         if (!pair) return { linked: false };
         if (body) pair.tasks = updateTasks(pair.tasks ?? [], pair.members, user.id, body);
         return { linked: true, pairId: pair.id, viewer: user.id, members: members.map(({ id, name }) => ({ id, name })), tasks: pair.tasks ?? [] };
       }, Boolean(body)));
-      if (path === '/api/relationship') return json(await relationshipRequest(token, expected, body ?? null, true));
-      if (path === '/api/finance/coach' && body) return json(await financeCoachRequest(token, expected, body, true));
+      if (path === '/api/relationship') return json(await relationshipRequest(token, expected, body ?? null, true, ai?.relationship));
+      if (path === '/api/finance/coach' && body) return json(await financeCoachRequest(token, expected, body, true, ai?.coach));
       if (path === '/api/finance/analysis' && body) return json(await financeRequest(token, expected, 'analysis', body, appOrigin));
       if (path === '/api/finance/status' && method === 'GET') {
         const result = await financeRequest(token, expected, 'status', {}, appOrigin);
@@ -152,7 +176,8 @@ export function createCloudHandler(store) {
       throw failure(404, 'Página não encontrada.');
     } catch (error) {
       if (!error.status) console.error('Stellardo cloud:', error.name);
-      return json({ error: error.status ? error.message : 'Não foi possível concluir a solicitação.' }, error.status || 500);
+      return json({ error: error.status ? error.message : 'Não foi possível concluir a solicitação.',
+        ...(error.code === 'previous_password_required' ? { code: error.code } : {}) }, error.status || 500);
     }
   };
 }
