@@ -47,8 +47,8 @@ $resources = (New-Item -ItemType Directory -Path (Join-Path $working 'res') -For
 $generated = (New-Item -ItemType Directory -Path (Join-Path $working 'generated') -Force).FullName
 $classes = (New-Item -ItemType Directory -Path (Join-Path $working 'classes') -Force).FullName
 $dex = (New-Item -ItemType Directory -Path (Join-Path $working 'dex') -Force).FullName
-$web = (New-Item -ItemType Directory -Path (Join-Path $working 'bundle/web/assets') -Force).Parent.FullName
-$bundle = Split-Path -Parent $web
+$web = (New-Item -ItemType Directory -Path (Join-Path $working 'bundle/assets/web/assets') -Force).Parent.FullName
+$bundle = Join-Path $working 'bundle'
 Copy-Item -Path (Join-Path $PSScriptRoot 'res/*') -Recurse -Destination $resources
 $settings = '<resources><string name="cloud_origin" translatable="false">' + $cloudOrigin + '</string></resources>'
 [IO.File]::WriteAllText((Join-Path $resources 'values/server.xml'), $settings, [Text.UTF8Encoding]::new($false))
@@ -84,12 +84,12 @@ $flat = Join-Path $working 'resources.zip'
 $unsigned = Join-Path $working 'unsigned.apk'
 $aligned = Join-Path $working 'aligned.apk'
 Invoke-BuildTool $aapt @('compile', '--dir', $resources, '-o', $flat)
-Invoke-BuildTool $aapt @('link', '-I', $platform, '--manifest', (Join-Path $PSScriptRoot 'AndroidManifest.xml'), '--java', $generated, '-A', $bundle, '-o', $unsigned, $flat)
+Invoke-BuildTool $aapt @('link', '-I', $platform, '--manifest', (Join-Path $PSScriptRoot 'AndroidManifest.xml'), '--java', $generated, '-o', $unsigned, $flat)
 $sourceFiles = @((Get-ChildItem -Path (Join-Path $PSScriptRoot 'src'), $generated -Recurse -Filter '*.java' -File).FullName)
 Invoke-BuildTool $compile (@('--release', '11', '-classpath', $platform, '-encoding', 'UTF-8', '-d', $classes) + $sourceFiles)
 $classFiles = @((Get-ChildItem -LiteralPath $classes -Recurse -Filter '*.class' -File).FullName)
 Invoke-BuildTool $java (@('-cp', $dexTool, 'com.android.tools.r8.D8', '--release', '--min-api', '29', '--lib', $platform, '--output', $dex) + $classFiles)
-Invoke-BuildTool $jar @('uf', $unsigned, '-C', $dex, 'classes.dex')
+Invoke-BuildTool $jar @('uf', $unsigned, '-C', $dex, 'classes.dex', '-C', $bundle, 'assets')
 Invoke-BuildTool $zipAlign @('-f', '-P', '16', '4', $unsigned, $aligned)
 
 New-Item -ItemType Directory -Path $SigningDirectory -Force | Out-Null
