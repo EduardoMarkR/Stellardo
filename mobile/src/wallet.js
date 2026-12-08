@@ -1,0 +1,231 @@
+import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { accountKinds, adjacentMonth, budgetSummary, categories, walletBalances, walletInvoices } from '../../wallet-data.mjs';
+import { parseStatement } from '../../statement.mjs';
+import { Button, Card, Choices, Copy, Form, Row, Status, Title, amountInput, cents, countField, dateField,
+  field, isoDate, money, moneyField, option, useResource } from './ui';
+
+const monthToday = () => isoDate().slice(0, 7);
+const name = field('name', 'Descrição', { required: true, maxLength: 65 });
+const category = field('category', 'Categoria', { options: categories, required: true });
+const date = dateField('date', 'Data');
+const amount = moneyField('amount', 'Valor em reais');
+
+function Month({ month, setMonth }) {
+  return <Row><Button label="‹ Mês anterior" secondary onPress={() => setMonth(adjacentMonth(month, -1))} />
+    <Copy strong>{month.split('-').reverse().join('/')}</Copy>
+    <Button label="Próximo mês ›" secondary onPress={() => setMonth(adjacentMonth(month, 1))} /></Row>;
+}
+
+function upload(exported, onError) {
+  return async () => {
+    try {
+      const file = new File(Paths.cache, exported.filename);
+      file.create({ overwrite: true });
+      file.write(exported.text);
+      await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Salvar ou compartilhar extrato' });
+    } catch (error) { onError(error.message); }
+  };
+}
+
+function csv(records, month) {
+  const string = value => '"' + (/^[=+@-]/.test(String(value)) ? "'" : '') + String(value).replaceAll('"', '""') + '"';
+  const types = { income: 'Receita', expense: 'Despesa', transfer: 'Transferência', bill: 'Pagamento de fatura' };
+  const lines = records.map(item => [item.date, types[item.type], item.name, amountInput(item.amount), item.category || ''].map(string).join(';'));
+  return { filename: 'stellardo-extrato-' + month + '.csv', text: '\uFEFFData;Tipo;Descrição;Valor;Categoria\r\n' + lines.join('\r\n') };
+}
+
+export function Wallet({ api, open }) {
+  const resource = useResource(api, 'wallet', 20000);
+  const connection = useResource(api, 'finance/status');
+  const couple = useResource(api, 'couple');
+  const [month, setMonth] = useState(monthToday);
+  const [page, setPage] = useState('entries');
+  const [editor, setEditor] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [message, setMessage] = useState('');
+  const [notes, setNotes] = useState([]);
+  const wallet = resource.data;
+  if (!wallet) return <Status resource={resource} />;
+  const balances = walletBalances(wallet);
+  const accounts = wallet.accounts.map(item => option(item.id, item.name));
+  const cards = wallet.cards.map(item => option(item.id, item.name));
+  const entries = wallet.entries.filter(item => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+  const summary = budgetSummary(wallet, month);
+  const invoices = walletInvoices(wallet).filter(item => item.month === month);
+  const account = field('account', 'Conta', { options: accounts, required: true });
+  const setForm = (title, fields, initial, onSave) => setEditor({ title, fields, initial, onSave });
+  function edit(title, type, fields, initial, normalize = value => value) {
+    setForm(title, fields, initial, values => resource.write({ ...normalize(values), type }));
+  }
+  const entry = (label, entryType) => {
+    if (!accounts.length || (entryType === 'transfer' && accounts.length < 2)) {
+      setMessage(entryType === 'transfer' ? 'Cadastre duas contas para transferir.' : 'Cadastre uma conta antes de lançar.');
+      setPage('accounts');
+      return;
+    }
+    edit(label, 'entry', [name, amount, date, account, entryType === 'transfer'
+      ? field('target', 'Conta de destino', { options: accounts, required: true }) : category],
+    { date: isoDate(), account: accounts[0].value, category: entryType === 'income' ? 'Renda' : 'Outros' },
+    values => ({ ...values, entryType, amount: cents(values.amount) }));
+  };
+  async function selectStatement() {
+    setMessage('');
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (asset.size > 2000000 || !/\.(csv|ofx|qfx)$/i.test(asset.name)) throw new Error('Escolha um CSV, OFX ou QFX de até 2 MB.');
+      setPreview(parseStatement(await new File(asset.uri).text(), asset.name));
+    } catch (error) { setMessage(error.message); }
+  }
+  async function analyze() {
+    setMessage('');
+    try { setNotes((await api('finance/analysis', { month })).notes); }
+    catch (error) { setMessage(error.message); }
+  }
+  return <>
+    <Status resource={resource} />
+    {!!message && <Copy error>{message}</Copy>}
+    <Month month={month} setMonth={value => { setMonth(value); setNotes([]); }} />
+    <Card><Copy strong>Saldo em contas {money([...balances.values()].reduce((total, value) => total + value, 0))}</Copy>
+      <Copy>Receitas {money(summary.income)} · Despesas {money(summary.expenses)}</Copy></Card>
+    <Choices options={[option('entries', 'Lançamentos'), option('accounts', 'Contas'), option('cards', 'Cartões'),
+      option('budget', 'Orçamento'), option('reminders', 'Vencimentos'), option('files', 'Extratos')]} value={page}
+      onChange={value => { setPage(value); setEditor(null); setMessage(''); }} />
+    {editor && <Card><Title small>{editor.title}</Title><Form key={editor.title} fields={editor.fields}
+      initial={editor.initial} onCancel={() => setEditor(null)} onSubmit={async values => { await editor.onSave(values); setEditor(null); }} /></Card>}
+    {page === 'entries' && <>
+      <Row><Button label="Nova despesa" onPress={() => entry('Nova despesa', 'expense')} />
+        <Button label="Nova receita" secondary onPress={() => entry('Nova receita', 'income')} />
+        <Button label="Transferir" secondary onPress={() => entry('Transferência', 'transfer')} />
+        <Button label="Despesas fixas do casal" secondary onPress={() => open('household')} /></Row>
+      {!entries.length && <Copy>Nenhum lançamento neste mês.</Copy>}
+      {entries.map(item => <Card key={item.id}><Copy strong>{item.name} · {money(item.amount)}</Copy>
+        <Copy>{item.date} · {item.category || (item.type === 'transfer' ? 'Transferência' : 'Fatura')}</Copy>
+        {['expense', 'income'].includes(item.type) && <Row><Button label="Editar categoria" secondary onPress={() =>
+          edit('Categoria de ' + item.name, 'category', [category], { category: item.category }, data => ({ id: item.id, ...data }))} />
+          {couple.data?.partner && <Button label={couple.data.own.includes(item.id) ? 'Remover compartilhamento' : 'Compartilhar com o casal'} secondary
+            onPress={async () => { try { await couple.write({ type: 'share', id: item.id, enabled: !couple.data.own.includes(item.id) }); }
+            catch (error) { setMessage(error.message); } }} />}</Row>}
+      </Card>)}
+    </>}
+    {page === 'accounts' && <>
+      <Button label="Adicionar conta" onPress={() => edit('Nova conta', 'account', [name,
+        field('kind', 'Tipo de conta', { options: accountKinds }), moneyField('initial', 'Saldo inicial')], { initial: '0', kind: accountKinds[0] },
+      values => ({ ...values, initial: cents(values.initial) }))} />
+      {!accounts.length && <Copy>Adicione uma conta para registrar lançamentos.</Copy>}
+      {wallet.accounts.map(item => <Card key={item.id}><Copy strong>{item.name} · {money(balances.get(item.id))}</Copy><Copy>{item.kind}</Copy></Card>)}
+    </>}
+    {page === 'cards' && <>
+      <Row><Button label="Adicionar cartão" onPress={() => edit('Novo cartão', 'card', [name, moneyField('limit', 'Limite'), countField('dueDay', 'Dia do vencimento')],
+        {}, values => ({ ...values, limit: cents(values.limit), dueDay: Number(values.dueDay) }))} />
+        <Button label="Registrar compra" secondary disabled={!cards.length} onPress={() => edit('Compra no cartão', 'purchase',
+          [name, amount, field('card', 'Cartão', { options: cards, required: true }), countField('installments', 'Parcelas')],
+          { card: cards[0].value, installments: '1' }, values => ({ ...values, month, amount: cents(values.amount), installments: Number(values.installments) }))} /></Row>
+      {wallet.cards.map(item => <Card key={item.id}><Copy strong>{item.name}</Copy><Copy>Limite {money(item.limit)} · Vence dia {item.dueDay}</Copy></Card>)}
+      {invoices.map(item => <Card key={item.key}><Copy strong>{wallet.cards.find(card => card.id === item.card)?.name} · Fatura {money(item.amount)}</Copy>
+        <Copy>Vencimento {item.date} · Restante {money(item.remaining)}</Copy>
+        {item.details.map((part, index) => <Copy key={index}>{part.name} · {money(part.amount)} · {part.part}/{part.count}</Copy>)}
+        {item.remaining > 0 && <Button label="Pagar fatura" secondary disabled={!accounts.length} onPress={() =>
+          edit('Pagar fatura', 'pay', [account, date], { account: accounts[0].value, date: isoDate() }, values => ({ ...values, invoice: item.key }))} />}
+      </Card>)}
+    </>}
+    {page === 'budget' && <>
+      <Row><Button label="Definir limite" onPress={() => edit('Limite de orçamento', 'budget', [category, moneyField('limit', 'Limite')],
+        { category: 'Outros' }, values => ({ ...values, month, limit: cents(values.limit) }))} />
+        <Button label="Análise por IA" secondary disabled={!connection.data?.ai} onPress={analyze} /></Row>
+      {notes.map(note => <Copy key={note}>{note}</Copy>)}
+      {summary.categories.map(item => <Card key={item.category}><Copy strong>{item.category}</Copy>
+        <Copy>Gasto {money(item.spent)} · {item.limit ? 'Limite ' + money(item.limit) : 'Sem limite definido'}</Copy></Card>)}
+    </>}
+    {page === 'reminders' && <>
+      <Button label="Adicionar vencimento" onPress={() => edit('Novo vencimento', 'reminder', [name, amount, date],
+        { date: isoDate() }, values => ({ ...values, amount: cents(values.amount) }))} />
+      {wallet.reminders.map(item => <Card key={item.id}><Copy strong>{item.name} · {money(item.amount)}</Copy><Copy>{item.date}</Copy>
+        <Button label={item.completed ? 'Reabrir' : 'Marcar como pago'} secondary onPress={() =>
+          resource.write({ type: 'reminder-status', id: item.id, completed: !item.completed }).catch(error => setMessage(error.message))} />
+      </Card>)}
+    </>}
+    {page === 'files' && <Card><Title small>Extratos</Title><Copy>{connection.data?.bank ? 'Conexão bancária disponível no servidor.' : 'Open Finance indisponível. Você pode importar um extrato.'}</Copy>
+      <Row><Button label="Selecionar CSV, OFX ou QFX" onPress={selectStatement} disabled={!accounts.length} />
+        <Button label="Compartilhar CSV do mês" secondary onPress={upload(csv(entries, month), setMessage)} disabled={!entries.length} /></Row>
+      {preview && <><Copy strong>{preview.rows.length} lançamentos · {preview.invalid} linhas ignoradas</Copy>
+        {preview.rows.slice(0, 5).map(item => <Copy key={item.reference}>{item.date} · {item.name} · {money(item.amount)}</Copy>)}
+        <Form fields={[account]} initial={{ account: accounts[0]?.value }} label="Confirmar importação" onCancel={() => setPreview(null)}
+          onSubmit={async data => { await resource.write({ type: 'import', source: 'file', rows: preview.rows, ...data }); setPreview(null); }} /></>}
+    </Card>}
+  </>;
+}
+
+export function Household({ api, open }) {
+  const resource = useResource(api, 'couple', 10000);
+  const [month, setMonth] = useState(monthToday);
+  const [editor, setEditor] = useState(null);
+  const [error, setError] = useState('');
+  if (!resource.data) return <Status resource={resource} />;
+  const { household, partner, names, viewer, pairId } = resource.data;
+  if (!partner) return <Card><Copy>Vincule as contas para registrar as despesas da casa.</Copy>
+    <Button label="Abrir Compartilhados" onPress={() => open('shared')} /></Card>;
+  const expenses = household.expenses.filter(item => item.month === month);
+  const transfers = household.transfers.filter(item => item.month === month);
+  const payers = [option('eduardo', names[0]), option('stella', names[1])];
+  const outstanding = expenses.reduce((sum, item) => sum + (item.payer === 'eduardo' ? item.amount : 0)
+    - Math.round(item.amount * item.share / 100), 0)
+    + transfers.reduce((sum, item) => sum + (item.payer === 'eduardo' ? item.amount : -item.amount), 0);
+  const act = body => resource.write({ pairId, month, ...body });
+  function edit(type, item = null) { setEditor({ type, item }); setError(''); }
+  const fixed = editor?.type === 'fixed';
+  const settlement = editor?.type === 'settlement';
+  const selected = editor?.item;
+  const fields = [field('description', 'Descrição', { required: true, maxLength: 60 }), amount,
+    field('payer', 'Quem pagou', { options: payers, required: true }), countField('share', 'Percentual de ' + names[0]),
+    ...(fixed ? [countField('dueDay', 'Dia do vencimento')] : [])];
+  function registerFixed(item) {
+    Alert.alert('Registrar no mês?', item.description + ' · ' + money(item.amount), [
+      { text: 'Cancelar', style: 'cancel' }, { text: 'Registrar', onPress: () => act({ type: 'expense', description: item.description,
+        amount: item.amount, payer: item.payer, share: item.share, fixedId: item.id }).catch(cause => setError(cause.message)) },
+    ]);
+  }
+  return <>
+    <Status resource={resource} />
+    {!!error && <Copy error>{error}</Copy>}
+    <Month month={month} setMonth={value => { setMonth(value); setEditor(null); }} />
+    <Card><Copy strong>Total lançado {money(expenses.reduce((sum, item) => sum + item.amount, 0))}</Copy>
+      <Copy>{outstanding ? (outstanding > 0 ? names[1] + ' repassa a ' + names[0] : names[0] + ' repassa a ' + names[1])
+        + ' ' + money(Math.abs(outstanding)) : 'Sem repasse pendente.'}</Copy></Card>
+    <Row><Button label="Nova despesa" onPress={() => edit('expense')} />
+      <Button label="Nova despesa fixa" secondary onPress={() => edit('fixed')} />
+      {outstanding !== 0 && <Button label="Registrar repasse" secondary onPress={() => edit('settlement')} />}</Row>
+    {editor && <Card><Form key={editor.type + (selected?.id || '')} fields={settlement ? [amount,
+      field('payer', 'Quem repassou', { options: payers, required: true })] : fields}
+      initial={selected ? { ...selected, amount: amountInput(selected.amount), share: String(selected.share),
+        dueDay: selected.dueDay ? String(selected.dueDay) : '' } : {
+        payer: settlement ? outstanding > 0 ? 'stella' : 'eduardo' : viewer, share: '50',
+        amount: settlement ? amountInput(Math.abs(outstanding)) : '',
+      }} onCancel={() => setEditor(null)} onSubmit={async values => {
+        await act({ ...values, type: editor.type, id: selected?.id, version: selected?.version, amount: cents(values.amount),
+          ...(settlement ? {} : { share: Number(values.share) }), ...(fixed ? { dueDay: Number(values.dueDay) } : {}) });
+        setEditor(null);
+      }} /></Card>}
+    <Title small>Despesas fixas</Title>
+    {!household.fixed?.length && <Copy>Cadastre aluguel e outras contas recorrentes.</Copy>}
+    {(household.fixed ?? []).map(item => <Card key={item.id}><Copy strong>{item.description} · {money(item.amount)}</Copy>
+      <Copy>Dia {item.dueDay} · {item.active ? 'Ativa' : 'Pausada'}</Copy><Row>
+        <Button label="Editar" secondary onPress={() => edit('fixed', item)} />
+        <Button label={item.active ? 'Pausar' : 'Reativar'} secondary onPress={() => act({ type: 'fixed-status', id: item.id,
+          active: !item.active, version: item.version }).catch(cause => setError(cause.message))} />
+        <Button label="Registrar no mês" disabled={!item.active || expenses.some(row => row.fixedId === item.id)} onPress={() => registerFixed(item)} />
+      </Row></Card>)}
+    <Title small>Lançamentos do casal</Title>
+    {!expenses.length && <Copy>Nenhuma despesa registrada neste mês.</Copy>}
+    {expenses.map(item => <Card key={item.id}><Copy strong>{item.description} · {money(item.amount)}</Copy>
+      <Copy>Pago por {payers.find(person => person.value === item.payer)?.label} · {item.share}% para {names[0]}</Copy>
+      <Button label="Editar despesa" secondary onPress={() => edit('expense', item)} /></Card>)}
+    {transfers.length > 0 && <Title small>Repasses</Title>}
+    {transfers.map((item, index) => <Copy key={index}>{payers.find(person => person.value === item.payer)?.label} · {money(item.amount)}</Copy>)}
+  </>;
+}

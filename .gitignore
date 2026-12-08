@@ -11,6 +11,7 @@ node_modules/
 /mobile/.expo/
 /mobile/android/
 /mobile/ios/
+/mobile/cloud-settings.generated.js
 *.jks
 *.keystore
 *.p12

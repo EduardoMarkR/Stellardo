@@ -4,6 +4,7 @@ param(
     [string]$ToolCache = '',
     [string]$SigningDirectory = '',
     [string]$GradleExecutable = '',
+    [string]$GradleCache = '',
     [string]$Architectures = ''
 )
 
@@ -32,15 +33,17 @@ $zipalign = Join-Path $sdk 'build-tools/36.0.0/zipalign.exe'
 $nativePath = Join-Path $PSScriptRoot 'android'
 $outputDir = Join-Path $root 'android/dist'
 if (!$GradleExecutable) { $GradleExecutable = Join-Path $nativePath 'gradlew.bat' }
+if (!$GradleCache) { $GradleCache = Join-Path $root '.stellardo-tools/expo-gradle' }
 
 $variables = @{
     JAVA_HOME = $java.Directory.Parent.FullName
     ANDROID_HOME = $sdk
-    GRADLE_USER_HOME = (Join-Path $root '.stellardo-tools/expo-gradle')
+    GRADLE_USER_HOME = $GradleCache
     STELLARDO_SUPABASE_PROJECT = $CloudProject
     STELLARDO_GATEWAY_KEY_FILE = $gateway
     EXPO_NO_TELEMETRY = '1'
     CI = '1'
+    NODE_ENV = 'production'
 }
 $previous = @{}
 foreach ($name in $variables.Keys) {

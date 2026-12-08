@@ -4,7 +4,7 @@
 
 Abra o APK em um celular com Android 10 ou mais recente. Se já houver uma instalação assinada pela mesma chave, o Android pode atualizá-la. O app inclui as próprias telas e usa conexão HTTPS direta ao projeto Stellardo no Supabase.
 
-Em **Criar conta**, use o e-mail autorizado e o código único de primeiro acesso. Na primeira conta, abra **Compartilhados → Gerar código**. A segunda pessoa usa o próprio e-mail autorizado e esse código em **Criar conta**, depois aceita o convite em **Compartilhados**. Cada pessoa escolhe sua própria senha.
+Em **Criar conta**, use o e-mail autorizado e o código único de primeiro acesso. Na primeira conta, abra **Compartilhados → Gerar código e QR**. A segunda pessoa usa o próprio e-mail autorizado e esse código em **Criar conta**, depois aceita o convite em **Compartilhados**, digitando o código ou lendo o QR com a câmera. Cada pessoa escolhe sua própria senha.
 
 ## Compilar o APK
 

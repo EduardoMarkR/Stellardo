@@ -1,16 +1,33 @@
 {
   "name": "stellardo-mobile",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "main": "index.js",
   "scripts": {
     "start": "expo start",
     "prebuild:android": "node scripts/gradle-compatibility.js && expo prebuild --platform android --no-install"
   },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": ["@expo/dom-webview"]
+      }
+    }
+  },
   "dependencies": {
     "expo": "56.0.24",
+    "expo-camera": "56.0.8",
+    "expo-clipboard": "56.0.4",
+    "expo-crypto": "56.0.5",
+    "expo-document-picker": "56.0.4",
+    "expo-file-system": "56.0.11",
+    "expo-notifications": "56.0.26",
+    "expo-secure-store": "56.0.4",
+    "expo-sharing": "56.0.27",
+    "qrcode-generator": "2.0.4",
     "react": "19.2.3",
     "react-native": "0.85.3",
-    "react-native-safe-area-context": "5.7.0"
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-svg": "15.15.4"
   }
 }
