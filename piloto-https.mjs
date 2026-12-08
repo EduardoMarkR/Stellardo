@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { request } from 'node:http';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('.', import.meta.url));
@@ -64,7 +64,7 @@ async function startApp(origin) {
   const env = {
     ...process.env,
     STELLARDO_PORT: String(port),
-    STELLARDO_DATA_FILE: join(pilotFolder, 'contas.json'),
+    STELLARDO_DATA_FILE: process.env.STELLARDO_PILOT_DATA_FILE ? resolve(project, process.env.STELLARDO_PILOT_DATA_FILE) : join(pilotFolder, 'contas.json'),
     STELLARDO_SESSION_COOKIE: 'stellardo_pilot_session',
     STELLARDO_PILOT_ORIGIN: origin,
     STELLARDO_PILOT_PROXY_HOST: proxyHost,

@@ -27,57 +27,55 @@
       <a class="nav-button" data-view="metas" href="#metas"><span data-icon="target"></span>Metas</a>
       <a class="nav-button" data-view="compartilhados" href="#compartilhados"><span data-icon="share"></span>Compartilhados</a>
     </nav>
-    <div class="rail-footer"><div class="avatar" id="rail-profile-avatar" aria-hidden="true">E</div><div><strong id="rail-profile-name">Eduardo</strong><small id="rail-profile-caption">Perfil de demonstração</small></div></div>
+    <div class="rail-footer"><div class="avatar" id="rail-profile-avatar" aria-hidden="true">–</div><div><strong id="rail-profile-name">Minha conta</strong><small id="rail-profile-caption">Aguardando login</small></div></div>
   </aside>
   <main class="workspace">
     <header class="topbar">
       <span id="workspace-label">Visão geral</span>
       <div class="workspace-tools">
-        <label class="period" id="period-control"><span data-icon="calendar"></span><select id="period" aria-label="Mês de referência">
-          <option value="dezembro">Dezembro 2026</option><option value="novembro">Novembro 2026</option>
-        </select></label>
+        <label class="period" id="period-control"><span data-icon="calendar"></span><input type="month" id="period" aria-label="Mês de referência" min="2000-01" max="2099-12" required></label>
         <a class="account-link" id="account-link" href="#login">Entrar</a>
       </div>
     </header>
     <a class="date-notice" id="upcoming-notice" href="#datas" hidden><span data-icon="calendar"></span><span id="upcoming-notice-text"></span><span data-icon="right"></span></a>
-    <div id="home-view">
+    <div id="home-view" hidden>
     <section class="welcome" aria-labelledby="welcome-title">
       <div class="welcome-content">
         <p class="eyebrow">SEU DINHEIRO. SEUS SONHOS. NOSSA HISTÓRIA.</p>
         <h1 id="welcome-title">Construindo<br>nosso futuro<span>.</span></h1>
-        <p class="greeting">Oi, Eduardo! Veja como o mês está indo.</p>
+        <p class="greeting" id="dashboard-greeting">Acompanhe o que vocês registram no Stellardo.</p>
       </div>
       <div class="hero-art" aria-hidden="true"><img src="assets/marca-coracao.png" alt=""></div>
     </section>
     <section aria-labelledby="overview-title">
       <div class="section-heading">
-        <div><h2 id="overview-title">Resumo do mês</h2><p class="muted">Valores ilustrativos</p></div>
+        <div><h2 id="overview-title">Resumo do mês</h2><p class="muted" id="overview-status">Registre lançamentos para acompanhar o mês.</p></div>
         <div class="switcher" role="group" aria-label="Visão financeira">
           <button type="button" data-scope="individual" aria-pressed="true">Individual</button>
           <button type="button" data-scope="casal" aria-pressed="false">Em casal</button>
         </div>
       </div>
       <div class="stats" aria-live="polite">
-        <article class="stat balance"><div class="stat-label"><span class="icon-tile" data-icon="wallet"></span>Saldo planejado</div><strong id="balance">R$ 710,00</strong></article>
-        <article class="stat income"><div class="stat-label"><span class="icon-tile" data-icon="up"></span><span id="income-label">Receitas</span></div><strong id="income">R$ 3.250,00</strong></article>
-        <article class="stat expenses"><div class="stat-label"><span class="icon-tile" data-icon="down"></span>Despesas planejadas</div><strong id="expenses">R$ 2.540,00</strong></article>
+        <article class="stat balance" id="dashboard-balance-card"><div class="stat-label"><span class="icon-tile" data-icon="wallet"></span>Saldo do mês</div><strong id="balance">—</strong></article>
+        <article class="stat income" id="dashboard-income-card"><div class="stat-label"><span class="icon-tile" data-icon="up"></span><span id="income-label">Receitas</span></div><strong id="income">—</strong></article>
+        <article class="stat expenses"><div class="stat-label"><span class="icon-tile" data-icon="down"></span>Despesas registradas</div><strong id="expenses">—</strong></article>
       </div>
     </section>
     <div class="dashboard-grid">
       <section class="card spending" aria-labelledby="spending-title">
         <h2 id="spending-title">Para onde vai o dinheiro?</h2>
-        <p class="muted">Despesas planejadas por categoria</p>
+        <p class="muted">Despesas registradas no período</p>
         <div class="breakdown">
-          <div class="ring" id="ring" aria-hidden="true"><div><small>Total</small><strong id="chart-total">R$ 2.540</strong></div></div>
+          <div class="ring" id="ring" aria-hidden="true"><div><small>Total</small><strong id="chart-total">—</strong></div></div>
           <ul id="categories" class="categories"></ul>
         </div>
       </section>
       <section class="card goal" aria-labelledby="goal-title">
         <div class="card-top"><span class="icon-tile" data-icon="target"></span><span id="goal-scope">Meta individual</span></div>
-        <h2 id="goal-title">Reserva de emergência</h2>
-        <div class="goal-values"><strong id="goal-saved">R$ 420</strong><span id="goal-target">de R$ 1.200</span></div>
-        <progress id="goal-progress" value="35" max="100" aria-label="Progresso da meta"></progress>
-        <div class="goal-bottom"><span class="muted" id="goal-caption">35% da meta alcançada</span><a class="text-button" href="#metas">Ver metas <span data-icon="right"></span></a></div>
+        <h2 id="goal-title">Nenhuma meta cadastrada</h2>
+        <div class="goal-values"><strong id="goal-saved"></strong><span id="goal-target"></span></div>
+        <progress id="goal-progress" value="0" max="100" aria-label="Progresso da meta" hidden></progress>
+        <div class="goal-bottom"><span class="muted" id="goal-caption"></span><a class="text-button" href="#metas">Ver metas <span data-icon="right"></span></a></div>
       </section>
     </div>
     <section class="card care" aria-labelledby="care-title">
@@ -92,14 +90,16 @@
           <h1 id="couple-title" tabindex="-1">Nosso lar<span>.</span></h1>
           <p class="greeting">Contas da casa, divididas do jeito de vocês.</p>
         </div>
-        <div class="couple-people" id="household-avatars" aria-label="Eduardo e Stella">
-          <span class="person person-eduardo" id="household-avatar-first" aria-hidden="true">E</span><span class="person person-stella" id="household-avatar-second" aria-hidden="true">S</span>
+        <div class="couple-people" id="household-avatars" hidden>
+          <span class="person person-eduardo" id="household-avatar-first" aria-hidden="true"></span><span class="person person-stella" id="household-avatar-second" aria-hidden="true"></span>
         </div>
       </section>
       <div class="wallet-controls" id="household-period-wrap" hidden>
         <p class="muted">Despesas sincronizadas entre as contas vinculadas</p>
         <label class="period wallet-month"><span data-icon="calendar"></span><input type="month" id="household-period" aria-label="Mês das despesas compartilhadas" min="2000-01" max="2099-12" required></label>
       </div>
+      <section class="card feature-section" id="household-gate"><h2 id="household-gate-title">Contas da casa</h2><p class="muted">Vinculem suas contas para registrar despesas da casa e despesas fixas.</p><a class="text-button" href="#compartilhados">Vincular em Compartilhados <span data-icon="right"></span></a></section>
+      <div id="household-board" hidden>
       <section class="couple-summary" aria-label="Resumo das despesas">
         <article class="card transfer-card">
           <div class="transfer-top"><span class="icon-tile" data-icon="share"></span><h2>Repasse do mês</h2></div>
@@ -112,14 +112,14 @@
         <article class="card share-card">
           <div><p class="muted">Total das despesas</p><strong id="shared-total"></strong></div>
           <div class="paid-grid">
-            <div><span class="person person-eduardo" id="household-paid-avatar-first" aria-hidden="true">E</span><div><p class="muted" id="paid-first-label">Eduardo pagou</p><strong id="paid-eduardo"></strong></div></div>
-            <div><span class="person person-stella" id="household-paid-avatar-second" aria-hidden="true">S</span><div><p class="muted" id="paid-second-label">Stella pagou</p><strong id="paid-stella"></strong></div></div>
+            <div><span class="person person-eduardo" id="household-paid-avatar-first" aria-hidden="true"></span><div><p class="muted" id="paid-first-label"></p><strong id="paid-eduardo"></strong></div></div>
+            <div><span class="person person-stella" id="household-paid-avatar-second" aria-hidden="true"></span><div><p class="muted" id="paid-second-label"></p><strong id="paid-stella"></strong></div></div>
           </div>
         </article>
       </section>
       <section class="card shared-list" aria-labelledby="shared-title">
         <div class="shared-heading">
-          <div><h2 id="shared-title">Despesas da casa</h2><p class="muted" id="household-caption">Dados de demonstração · salvos neste navegador</p></div>
+          <div><h2 id="shared-title">Despesas da casa</h2><p class="muted" id="household-caption">Visíveis às duas contas vinculadas</p></div>
           <button class="primary-button" id="new-expense" type="button"><span data-icon="plus"></span> Nova despesa</button>
         </div>
         <ul id="shared-expenses" class="shared-expenses"></ul>
@@ -133,6 +133,11 @@
         <p id="shared-empty" class="muted" hidden>As despesas compartilhadas deste mês aparecerão aqui.</p>
         <p id="couple-status" class="sr-only" role="status"></p>
       </section>
+      <section class="card shared-list" aria-labelledby="fixed-title">
+        <div class="shared-heading"><div><h2 id="fixed-title">Despesas fixas</h2><p class="muted">Cadastrem aluguel, condomínio e outras contas mensais. Registrem o pagamento no mês em que ele ocorrer.</p></div><button id="new-fixed" class="primary-button" type="button">Nova despesa fixa</button></div>
+        <ul class="chores-list" id="fixed-list"></ul><p class="muted" id="fixed-empty">Nenhuma despesa fixa cadastrada.</p><p class="muted" id="fixed-status" role="status"></p>
+      </section>
+      </div>
       <section class="card care" aria-labelledby="couple-care-title">
         <span class="icon-tile" data-icon="care"></span>
         <div><h2 id="couple-care-title">Cuidando de nós</h2><p class="muted">Informações de emergência que vocês decidirem compartilhar.</p></div>
@@ -159,7 +164,7 @@
       </section>
       <section class="goals-section" aria-labelledby="goal-list-title">
         <div class="goal-list-heading">
-          <div><h2 id="goal-list-title">Meus objetivos</h2><p class="muted">Demonstração · dados salvos neste navegador</p></div>
+          <div><h2 id="goal-list-title">Meus objetivos</h2><p class="muted">Metas individuais e em casal</p></div>
           <button class="primary-button" id="new-goal" type="button"><span data-icon="plus"></span> Nova meta</button>
         </div>
         <div class="switcher goals-switcher" role="group" aria-label="Exibir metas por perfil">
@@ -175,7 +180,15 @@
     <div id="shared-view" hidden>
       <section class="welcome compact-welcome" aria-labelledby="link-title">
         <div class="welcome-content"><h1 id="link-title" tabindex="-1">Compartilhados<span>.</span></h1><p class="greeting">Vinculem os perfis de vocês com um convite.</p></div>
-        <div class="couple-people" aria-label="Eduardo e Stella"><span class="person person-eduardo" aria-hidden="true">E</span><span class="person person-stella" aria-hidden="true">S</span></div>
+      </section>
+      <section class="card feature-section" aria-labelledby="expense-shortcuts-title">
+        <h2 id="expense-shortcuts-title">Onde registrar despesas</h2>
+        <p class="muted" id="expense-shortcuts-caption">As despesas da casa e as fixas ficam disponíveis depois de vincular as contas abaixo.</p>
+        <nav class="expense-shortcuts" aria-label="Registro de despesas">
+          <a class="primary-button" href="#carteira">Despesa pessoal</a>
+          <a class="text-button" href="#despesas-da-casa">Despesa da casa <span data-icon="right"></span></a>
+          <a class="text-button" href="#despesas-fixas">Despesa fixa <span data-icon="right"></span></a>
+        </nav>
       </section>
       <section class="card wallet-gate" id="couple-login">
         <h2>Entrem com suas contas</h2><p class="muted">Cada pessoa usa seu próprio login para criar ou aceitar o convite.</p>
@@ -188,7 +201,7 @@
           <p class="muted" id="invite-caption">O código vence em 24 horas e pode ser aceito uma vez.</p>
           <p id="pair-state" class="pair-state" role="status">Contas ainda sem vínculo.</p>
           <button class="primary-button" id="make-invite" type="button">Gerar código</button>
-          <a class="text-button" id="open-linked-household" href="#casal" hidden>Ver despesas do casal <span data-icon="right"></span></a>
+          <a class="text-button" id="open-linked-household" href="#despesas-da-casa" hidden>Ver despesas do casal <span data-icon="right"></span></a>
           <button class="text-button" id="unlink-couple" type="button" hidden>Desvincular contas</button>
           <div class="invite-result" id="invite-result" hidden>
             <output id="invite-code" aria-label="Código do convite"></output>
@@ -235,7 +248,7 @@
             <textarea id="cooking-ingredients" rows="5" required maxlength="600" placeholder="Ex.: 4 ovos, 1 tomate, queijo" aria-describedby="cooking-hint"></textarea>
             <p class="muted" id="cooking-hint">Separe por vírgulas ou quebras de linha. Se algo já estiver cozido, escreva assim, como “arroz cozido”.</p>
             <label class="cooking-staples"><input id="cooking-staples" type="checkbox"> Tenho sal e azeite ou óleo</label>
-            <div class="cooking-actions"><button type="submit" class="primary-button">Sugerir receita</button><button type="button" class="text-button" id="cooking-example">Usar exemplo</button></div>
+            <div class="cooking-actions"><button type="submit" class="primary-button">Sugerir receita</button></div>
           </form>
           <p id="cooking-unrecognized" class="muted" hidden></p>
         </section>
@@ -302,7 +315,7 @@
         <section class="card feature-section" aria-labelledby="chores-list-title">
           <div class="chores-heading"><h2 id="chores-list-title">Lista de tarefas</h2><button class="primary-button" id="chores-add" type="button" hidden><span data-icon="plus"></span> Nova tarefa</button></div>
           <p class="muted" id="chores-status" role="status">A lista compartilhada está disponível na prévia atualizada do Stellardo.</p>
-          <div class="chores-heading" id="chores-gate" hidden><a class="primary-button" id="chores-next"></a><button class="text-button" id="chores-demo" type="button">Ver demonstração</button></div>
+          <div class="chores-heading" id="chores-gate" hidden><a class="primary-button" id="chores-next"></a></div>
           <div id="chores-board" hidden>
             <div class="switcher chores-filters" role="group" aria-label="Filtrar tarefas">
               <button type="button" data-chores-filter="all" aria-pressed="true">Todas</button>
@@ -449,7 +462,7 @@
         <p id="market-empty" class="muted" hidden></p>
         <div id="market-removal" class="market-removal" hidden><span id="market-removal-text"></span><button type="button" id="undo-market-removal" class="text-button">Desfazer</button></div>
         <p id="market-status" class="sr-only" role="status"></p>
-        <p class="muted market-footnote">Prévia · alterações salvas neste navegador</p>
+        <p class="muted market-footnote" id="market-access"></p>
       </section>
       <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
     </div>
@@ -460,8 +473,7 @@
       </section>
       <div class="feature-grid">
         <section class="card invite-card" aria-labelledby="my-emergency">
-          <div class="transfer-top"><span class="person person-eduardo" aria-hidden="true">E</span><h2 id="my-emergency">Minha ficha</h2></div>
-          <p class="muted">Informações de emergência do Eduardo. Use dados fictícios nesta prévia.</p>
+          <h2 id="my-emergency">Minha ficha</h2><p class="muted">Preencha as informações de emergência da sua conta.</p>
           <dl class="care-data">
             <div><dt>Tipo sanguíneo</dt><dd id="care-blood">A preencher</dd></div>
             <div><dt>Alergias</dt><dd id="care-allergies">A preencher</dd></div>
@@ -471,11 +483,11 @@
           <button class="primary-button" id="edit-care" type="button">Editar ficha</button>
         </section>
         <section class="card invite-card" aria-labelledby="partner-emergency">
-          <div class="transfer-top"><span class="person person-stella" aria-hidden="true">S</span><h2 id="partner-emergency">Ficha da Stella</h2></div>
+          <h2 id="partner-emergency">Ficha da outra pessoa</h2>
           <p class="muted">Cada pessoa preenche a própria ficha e decide se quer compartilhá-la.</p>
-          <p class="pair-state">Aguardando autorização da Stella</p>
-          <label class="care-permission"><input id="care-share" type="checkbox"> Simular autorização da minha ficha</label>
-          <p class="muted feature-feedback" id="care-state" role="status">Sua ficha começa privada. Os dados desta prévia ficam nesta página até ela ser recarregada.</p>
+          <p class="pair-state" id="partner-care-status"></p><dl id="partner-care-data" class="care-data" hidden></dl>
+          <label class="care-permission"><input id="care-share" type="checkbox"> Compartilhar minha ficha com a outra conta vinculada</label>
+          <p class="muted feature-feedback" id="care-state" role="status"></p>
         </section>
       </div>
     </div>
@@ -488,11 +500,15 @@
       <section class="card wallet-gate" id="wallet-gate" aria-labelledby="wallet-gate-title">
         <h2 id="wallet-gate-title">Acesse sua carteira</h2>
         <p class="muted" id="wallet-gate-caption">Entre com sua conta para ver seus registros.</p>
-        <div><a class="primary-button" href="#login">Entrar na minha conta</a><button class="text-button" id="wallet-demo" type="button">Ver demonstração</button></div>
+        <div><a class="primary-button" href="#login">Entrar na minha conta</a></div>
+      </section>
+      <section class="card feature-section expense-shortcuts-card" id="wallet-expense-card" aria-labelledby="wallet-expense-title" hidden>
+        <div><h2 id="wallet-expense-title">Registre uma despesa</h2><p class="muted" id="wallet-expense-caption"></p></div>
+        <button class="primary-button" id="wallet-new-expense" type="button"></button>
       </section>
       <div id="wallet-content" hidden>
         <div class="wallet-controls">
-          <p class="muted" id="wallet-profile">Demonstração</p>
+          <p class="muted" id="wallet-profile"></p>
           <label class="period wallet-month"><span data-icon="calendar"></span><input type="month" id="wallet-month" aria-label="Período da carteira" min="2000-01" max="2099-12" required></label>
         </div>
         <section class="stats wallet-stats" aria-label="Resumo da carteira">
@@ -510,7 +526,6 @@
               <button type="button" aria-pressed="false" data-wallet-tab="budget">Orçamento</button>
               <button type="button" aria-pressed="false" data-wallet-tab="bank">Open Finance</button>
             </div>
-            <button type="button" class="text-button" id="wallet-stop-demo" hidden>Sair da demonstração</button>
           </div>
           <div class="wallet-panel-heading">
             <div><h2 id="wallet-panel-title">Extrato</h2><p id="wallet-panel-caption" class="muted"></p></div>
@@ -532,7 +547,6 @@
           <p id="coach-status" class="muted" role="status">O chat está disponível na prévia atualizada do Stellardo.</p>
           <div class="coach-actions" id="coach-gate" hidden>
             <a class="primary-button" href="#login">Entrar</a>
-            <button type="button" class="text-button" id="coach-demo">Ver exemplo</button>
           </div>
           <ol id="coach-messages" class="relationship-messages" role="log" aria-label="Mensagens do Educador financeiro" tabindex="0"></ol>
           <form id="coach-form" class="relationship-form" hidden>
@@ -593,7 +607,6 @@
               <button class="text-button" id="logout-button" type="button">Sair da conta</button>
             </div>
             <p id="login-feedback" class="form-feedback" role="status"></p>
-            <button class="text-button" id="login-demo" type="button">Explorar carteira de exemplo <span data-icon="right"></span></button>
           </section>
         </div>
       </div>
@@ -664,8 +677,8 @@
       <div class="objective-values"><strong data-goal-current></strong><span data-goal-target></span></div>
       <div class="objective-progress"><progress max="100" data-goal-progress></progress><span data-goal-percent></span></div>
       <div class="objective-people" data-goal-people hidden>
-        <span><span class="person person-eduardo" aria-hidden="true">E</span><span data-goal-eduardo></span></span>
-        <span><span class="person person-stella" aria-hidden="true">S</span><span data-goal-stella></span></span>
+        <span data-goal-eduardo></span>
+        <span data-goal-stella></span>
       </div>
       <div class="objective-actions">
         <button type="button" class="text-button" data-goal-edit>Editar</button>
@@ -682,12 +695,13 @@
       <label>Descrição<input name="description" required maxlength="60" placeholder="Ex.: supermercado"></label>
       <div class="form-row">
         <label>Valor (R$)<input name="amount" required inputmode="decimal" maxlength="15" placeholder="0,00" aria-describedby="expense-feedback"></label>
-        <label>Quem pagou?<select name="payer"><option value="eduardo">Eduardo</option><option value="stella">Stella</option></select></label>
+        <label><span id="expense-payer-label">Quem pagou?</span><select name="payer"><option value="eduardo">Primeira conta</option><option value="stella">Segunda conta</option></select></label>
       </div>
+      <label id="fixed-due-wrap" hidden>Dia do vencimento<input name="dueDay" type="number" min="1" max="31" required disabled></label>
       <label>Divisão<select name="split"><option value="equal">Igual · 50% para cada</option><option value="custom">Percentual personalizado</option></select></label>
       <div id="custom-split" class="form-row" hidden>
-        <label><span id="first-share-label">Eduardo (%)</span><input name="share" id="eduardo-share" type="number" min="0" max="100" step="1" value="50" disabled required></label>
-        <div class="remaining-share"><span id="second-share-label">Stella (%)</span><output id="stella-share" for="eduardo-share">50%</output></div>
+        <label><span id="first-share-label">Primeira conta (%)</span><input name="share" id="eduardo-share" type="number" min="0" max="100" step="1" value="50" disabled required></label>
+        <div class="remaining-share"><span id="second-share-label">Segunda conta (%)</span><output id="stella-share" for="eduardo-share">50%</output></div>
       </div>
       <p id="expense-feedback" class="form-feedback muted" aria-live="polite"></p>
       <button class="primary-button" type="submit">Salvar despesa</button>
@@ -724,7 +738,7 @@
     <p class="muted" id="goal-progress-context"></p>
     <form id="goal-progress-form" class="couple-form">
       <label><span id="goal-progress-amount-label">Valor guardado (R$)</span><input name="amount" required inputmode="decimal" maxlength="15" aria-describedby="goal-progress-feedback"></label>
-      <label id="goal-progress-person">Quem contribuiu?<select name="person"><option value="eduardo">Eduardo</option><option value="stella">Stella</option></select></label>
+      <label id="goal-progress-person">Quem contribuiu?<select name="person"><option value="eduardo">Primeira conta</option><option value="stella">Segunda conta</option></select></label>
       <p id="goal-progress-feedback" class="form-feedback muted" aria-live="polite"></p>
       <button class="primary-button" type="submit">Salvar progresso</button>
     </form>
@@ -775,13 +789,12 @@
   <dialog id="care-dialog" aria-labelledby="care-form-title">
     <button class="close-button" data-close="care-dialog" type="button" aria-label="Fechar ficha"><span data-icon="close"></span></button>
     <h2 id="care-form-title">Editar minha ficha</h2>
-    <p class="muted">Experimente com dados fictícios. A ficha é apagada ao recarregar a página.</p>
     <form class="couple-form" id="care-form">
       <label>Tipo sanguíneo<select name="blood"><option value="">A preencher</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select></label>
       <label>Alergias<input name="allergies" maxlength="140"></label>
       <label>Medicamentos em uso<input name="medication" maxlength="140"></label>
       <label>Contato de emergência<input name="contact" maxlength="100"></label>
-      <button class="primary-button" type="submit">Salvar na prévia</button>
+      <p id="care-form-feedback" class="muted" role="status"></p><button class="primary-button" type="submit">Salvar ficha</button>
     </form>
   </dialog>
   <dialog id="chores-dialog" aria-labelledby="chores-form-title">

@@ -8,13 +8,14 @@ O Stellardo é um aplicativo em português para organizar a vida a dois. Cada pe
 
 | Área | O que permite fazer |
 | --- | --- |
-| Início | Explorar um painel demonstrativo de receitas, gastos por categoria e progresso de metas individuais ou do casal. |
+| Início | Ver receitas, despesas e progresso de metas a partir dos registros da conta ou do casal. |
 | Carteira individual | Cadastrar contas e cartões, lançar receitas, despesas e transferências, acompanhar faturas e parcelamentos e controlar vencimentos. |
 | Extratos e orçamento | Importar CSV, OFX ou QFX com revisão antes de salvar, exportar o extrato em CSV, categorizar gastos e acompanhar limites mensais por categoria. |
 | Despesas da casa | Registrar quem pagou e a divisão de cada gasto, consultar o saldo de acerto do mês e registrar repasses entre as pessoas vinculadas. |
+| Despesas fixas | Cadastrar contas mensais como aluguel com valor, dia do vencimento, responsável e divisão. O lançamento entra no total do mês após o registro do pagamento. |
 | Educador financeiro | Fazer perguntas sobre orçamento, comparar o mês escolhido com o anterior e explorar ajustes. Pode usar os totais da Carteira individual ou das despesas registradas na aba Casal. As respostas por IA exigem configuração da OpenAI e autorização de envio na tela. |
 | Open Finance | Conectar instituições autorizadas pela Pluggy e revisar lançamentos antes de importá-los. A integração depende de credenciais, da configuração do widget e da validação em ambiente de teste. Está desativada no piloto temporário. |
-| Metas | Criar metas individuais e do casal, registrar contribuições ou progresso e acompanhar prazos. A versão atual salva metas no navegador. |
+| Metas | Criar metas individuais e do casal, registrar contribuições ou progresso e acompanhar prazos. Metas individuais ficam na conta e metas do casal ficam com as duas contas vinculadas. |
 
 ### Casa e relacionamento
 
@@ -22,9 +23,9 @@ O Stellardo é um aplicativo em português para organizar a vida a dois. Cada pe
 | --- | --- |
 | Compartilhados | Vincular duas contas com um código de uso único válido por 24 horas e escolher quais lançamentos individuais aparecem para a outra pessoa. |
 | Afazeres da casa | Criar tarefas de limpeza, conserto ou rotina, escolher responsável e prazo e acompanhar pendências. As duas contas vinculadas podem concluir ou reabrir tarefas. |
-| Listas de mercado | Criar listas, indicar quantidades e marcar itens comprados. Nesta versão, as listas são salvas no navegador. |
-| Datas especiais | Cadastrar aniversários e outros eventos, escolher repetição anual e antecedência. Os lembretes aparecem dentro do app no navegador em que a data foi cadastrada. |
-| Cuidando de nós | Experimentar uma ficha demonstrativa de tipo sanguíneo, alergias, medicamentos e contato de emergência. A ficha é apagada ao atualizar a página. |
+| Listas de mercado | Criar listas, indicar quantidades e marcar itens comprados. As duas contas vinculadas veem a mesma lista. |
+| Datas especiais | Cadastrar aniversários e outros eventos compartilhados, escolher repetição anual e antecedência. Os lembretes aparecem dentro do app. |
+| Cuidando de nós | Registrar tipo sanguíneo, alergias, medicamentos e contato de emergência. A ficha fica na conta até a pessoa autorizar o compartilhamento com o vínculo ativo. |
 | Chat Casamenteiro | Conversar em uma sala privada do casal, cada pessoa no próprio celular. Se a OpenAI estiver configurada, a IA pode participar depois que ambos autorizarem e uma pessoa clicar em **Chamar a IA**. |
 | Jogos a dois | Criar uma sala por código e jogar em dois dispositivos. Inclui **Na mesma página**, **Papo a dois**, **Passa a pista**, **Pingue-pongue** e **Encontro por voto**. As salas são temporárias e ficam na memória do servidor. |
 
@@ -44,23 +45,27 @@ cd Stellardo
 node server.mjs
 ```
 
-Abra `http://127.0.0.1:4173/`. Para testar as telas sem cadastrar dados, use `/?demo=carteira#carteira`, `/?demo=afazeres#afazeres`, `/?demo=cozinhar#cozinhar` ou `/?demo=fit#casal-fit` no endereço local.
+Abra `http://127.0.0.1:4173/`. A tela inicial é o login. Uma conta nova começa vazia. Cozinhar a dois e Casal Fit exibem sugestões apenas depois que vocês pedem uma receita ou um cardápio.
 
 Para testar o vínculo, crie uma conta de teste em cada um de dois perfis de navegador. Na primeira, abra **Compartilhados → Gerar código**. Na segunda, abra **Compartilhados → Aceitar convite** e digite o código. Para usar em dois celulares fora deste computador, siga o [guia de configuração privada e do piloto HTTPS](configuracao-privada.md).
+
+## Android
+
+O aplicativo Android usa a mesma instalação do Stellardo nos dois celulares, com conexão HTTPS e o ícone da marca. A pasta `android` contém o código e o script de geração do APK. [Instalação e compilação do APK](android/README.md)
 
 ## Dados e integrações
 
 - Contas, Carteiras, vínculos e dados compartilhados da instalação local ficam por padrão em `.stellardo-data/contas.json`. O piloto usa uma base separada.
 - Cozinhar a dois e Casal Fit processam o que foi digitado diretamente no navegador. O cardápio e suas marcações ficam na página durante a sessão.
 - As respostas de IA e a conexão bancária exigem configuração local. Use o [modelo de variáveis](.env.example) e os passos do [guia de configuração privada](configuracao-privada.md).
-- Use dados fictícios no piloto. Credenciais, bancos de dados e ferramentas baixadas ficam fora do repositório.
+- Credenciais, bancos de dados e ferramentas baixadas ficam fora do repositório.
 
 ## Organização do código
 
 | Arquivos | Responsabilidade |
 | --- | --- |
 | `index.html`, `app.js`, `style.css`, `wallet.css` | Telas, navegação e apresentação responsiva. |
-| `server.mjs`, `accounts.mjs`, `private-access.mjs`, `piloto-https.mjs` | Servidor, contas, persistência, controle de acesso e execução do piloto. |
+| `server.mjs`, `accounts.mjs`, `live-records.mjs`, `private-access.mjs`, `piloto-https.mjs` | Servidor, contas, persistência, controle de acesso e execução do piloto. |
 | `wallet.js`, `wallet-tools.mjs`, `wallet-data.mjs`, `statement.mjs` | Carteira, orçamento e processamento de extratos. |
 | `financial-connections.mjs`, `bank-connect.html`, `bank-connect.js`, `finance-coach.js` | Pluggy, integração OpenAI e Educador financeiro. |
 | `relationship-chat.mjs`, `relationship.js`, `household-tasks.mjs`, `chores.js` | Chat Casamenteiro e afazeres compartilhados. |

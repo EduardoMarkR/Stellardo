@@ -1,27 +1,7 @@
-import { taskCategories, updateTasks } from './household-tasks.mjs';
+import { taskCategories } from './household-tasks.mjs';
 
 const formatDeadline = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const localDate = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
-
-function demonstration() {
-  const viewer = 'demo-eduardo';
-  const other = 'demo-stella';
-  const dayFromToday = offset => {
-    const date = new Date();
-    date.setDate(date.getDate() + offset);
-    return localDate(date);
-  };
-  const tasks = [
-    ['Limpar o banheiro', 'Limpeza', viewer, dayFromToday(1), 'Repor o sabonete e trocar a toalha.', null],
-    ['Consertar a torneira da cozinha', 'Conserto', other, dayFromToday(3), 'Ver se o vazamento vem da vedação.', null],
-    ['Organizar o armário da lavanderia', 'Rotina', 'both', dayFromToday(6), '', null],
-    ['Limpar as janelas da sala', 'Limpeza', '', '', '', null],
-    ['Separar o lixo reciclável', 'Rotina', viewer, '', '', other]
-  ].map(([title, category, assignee, due, note, completedBy]) => ({
-    id: crypto.randomUUID(), title, category, assignee, due, note, completedBy, version: 1
-  }));
-  return { linked: true, viewer, members: [{ id: viewer, name: 'Eduardo' }, { id: other, name: 'Stella' }], tasks };
-}
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -51,7 +31,6 @@ export function householdChores({ get, request, user, resession }) {
 
   let current;
   let filter = 'all';
-  let demo = false;
   let active = false;
   let loading = false;
   let busy = false;
@@ -107,7 +86,7 @@ export function householdChores({ get, request, user, resession }) {
     add.disabled = busy;
     next.href = account ? '#compartilhados' : '#login';
     next.textContent = account ? 'Vincular contas' : 'Entrar no Stellardo';
-    const message = demo ? 'Demonstração com dados fictícios. Alterações duram só nesta visita.' : linked ? ''
+    const message = linked ? ''
       : !account ? 'Entrem nas suas contas para dividir os afazeres em dois celulares.'
         : current ? 'Vinculem as contas em Compartilhados para abrir a lista.' : 'Carregando a lista…';
     if (status.textContent !== message) status.textContent = message;
@@ -132,7 +111,7 @@ export function householdChores({ get, request, user, resession }) {
   }
 
   async function sync() {
-    if (!active || demo || !user() || loading || busy || document.hidden) return;
+    if (!active || !user() || loading || busy || document.hidden) return;
     const version = revision;
     loading = true;
     try {
@@ -169,8 +148,7 @@ export function householdChores({ get, request, user, resession }) {
     save.disabled = remove.disabled = true;
     render();
     try {
-      const result = demo ? { ...current, tasks: updateTasks(current.tasks, current.members.map(member => member.id), current.viewer, action) }
-        : await request('chores', { ...action, pairId: current.pairId });
+      const result = await request('chores', { ...action, pairId: current.pairId });
       if (version !== revision) return;
       current = result;
       if (dialog.open) dialog.close();
@@ -200,25 +178,17 @@ export function householdChores({ get, request, user, resession }) {
     fields.title.focus();
   }
 
-  function showDemo() {
-    revision++;
-    loading = busy = false;
-    current = demonstration();
-    demo = true;
-    render();
-  }
-
   function reset() {
     revision++;
     active = location.hash === '#afazeres';
-    loading = busy = demo = false;
+    loading = busy = false;
     save.disabled = remove.disabled = false;
     current = undefined;
     filter = 'all';
     feedback.textContent = '';
     if (dialog.open) dialog.close();
-    if (active && new URLSearchParams(location.search).get('demo') === 'afazeres') showDemo();
-    else { render(); void sync(); }
+    render();
+    void sync();
   }
 
   form.addEventListener('submit', event => {
@@ -229,7 +199,6 @@ export function householdChores({ get, request, user, resession }) {
     if (confirm('Excluir esta tarefa da lista compartilhada?')) void act({ type: 'remove', id: draft.id, version: draft.version });
   });
   add.addEventListener('click', () => openEditor());
-  get('chores-demo').addEventListener('click', showDemo);
   for (const control of filters) control.addEventListener('click', () => {
     filter = control.dataset.choresFilter;
     render();

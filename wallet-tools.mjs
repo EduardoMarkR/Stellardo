@@ -35,6 +35,9 @@ export function walletTools(ctx) {
     get('couple-login').hidden = signedIn;
     get('couple-controls').hidden = !signedIn;
     get('shared-ledger').hidden = !linked;
+    get('expense-shortcuts-caption').textContent = linked
+      ? 'Use a Carteira para despesas pessoais ou a aba Casal para dividir os gastos da casa.'
+      : 'Para registrar despesas da casa ou despesas fixas, vinculem as contas abaixo.';
     get('redeem-card').hidden = linked;
     get('couple-controls').classList.toggle('is-linked', linked);
     get('invite-title').textContent = linked ? 'Vínculo do casal' : 'Convidar para vincular';
@@ -52,12 +55,12 @@ export function walletTools(ctx) {
       entry.type === 'income' ? '↑' : '↓', entry.type === 'income' ? 'positive' : 'negative',
       entry.name, [entry.owner, dayLabel(entry.date), entry.category].filter(Boolean).join(' · '), brl(entry.amount)
     )) : [element('p', 'Nenhum lançamento compartilhado ainda.', 'wallet-empty muted')]));
-    const detail = pair?.partner && { household: pair.household, names: pair.names, viewer: pair.viewer };
+    const detail = pair?.partner && { pairId: pair.pairId, household: pair.household, names: pair.names, viewer: pair.viewer };
     const signature = detail ? JSON.stringify(detail) : '';
     if (signature !== householdSignature) {
       householdSignature = signature;
       const save = async body => {
-        if (!await actPair(body, 'Despesa do casal atualizada.')) throw new Error(pairFeedback.textContent || 'Não foi possível salvar a despesa.');
+        if (!await actPair({ ...body, pairId: detail?.pairId }, 'Despesa do casal atualizada.')) throw new Error(pairFeedback.textContent || 'Não foi possível salvar a despesa.');
       };
       window.dispatchEvent(new CustomEvent('stellardo-household', { detail: detail ? { ...detail, save } : null }));
     }
@@ -465,10 +468,10 @@ export function walletTools(ctx) {
   }
 
   window.addEventListener('hashchange', () => {
-    if (['#compartilhados', '#casal'].includes(location.hash)) refreshPair();
+    if (['#compartilhados', '#casal', '#despesas-da-casa', '#despesas-fixas', '#inicio', '#metas', '#cuidado'].includes(location.hash)) refreshPair();
   });
   setInterval(() => {
-    if (!document.hidden && ['#compartilhados', '#casal'].includes(location.hash)) refreshPair();
+    if (!document.hidden && ['#compartilhados', '#casal', '#despesas-da-casa', '#despesas-fixas', '#inicio', '#metas', '#cuidado'].includes(location.hash)) refreshPair();
   }, 4000);
   return { renderCouple, reset, refreshSettings, shareControl, renderBudget, openImport, openInsights, renderBank };
 }

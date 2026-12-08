@@ -2,7 +2,7 @@
 
 ## Piloto HTTPS sem domínio próprio
 
-O piloto usa um Quick Tunnel da Cloudflare com PIN enviado aos dois endereços Gmail autorizados. O endereço é temporário e muda quando o túnel reinicia. Use esta etapa com dados fictícios. A Carteira do piloto tem um arquivo de dados separado da instalação principal e os conectores externos ficam desativados.
+O piloto usa um Quick Tunnel da Cloudflare com PIN enviado aos dois endereços Gmail autorizados. O endereço é temporário e muda quando o túnel reinicia. A Carteira do piloto tem um arquivo de dados separado da instalação principal e os conectores externos ficam desativados. O [guia Android](android/README.md) explica como reiniciar a instalação usada pelos celulares.
 
 Use uma versão do cloudflared compatível com `--allowed-mail`. O inicializador procura a versão portátil em `.stellardo-tools/cloudflared-2026.12.0.exe` ou no caminho informado por `STELLARDO_CLOUDFLARED`. Defina `STELLARDO_PILOT_EMAILS` com os dois Gmail e rode `node piloto-https.mjs`. O site ficará disponível enquanto o túnel e o computador estiverem ativos. [Proteção por e-mail em Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/#restrict-access-by-email)
 
@@ -35,4 +35,4 @@ Salve credenciais somente no arquivo local `.env`, que está excluído do Git. O
 
 Abra **Casal → Chat Casamenteiro** nas duas contas vinculadas. A tela mostra as últimas 100 mensagens do casal. O vínculo precisa estar ativo para abrir a sala. Desvincular as contas encerra a sala e exclui o histórico da base ativa.
 
-Para habilitar respostas da IA na instalação privada, configure `OPENAI_API_KEY` e `STELLARDO_OPENAI_MODEL` no servidor. Cada pessoa permite o uso da IA na sala e pode retirar sua autorização. Só ao clicar em **Chamar a IA** o servidor envia até 12 mensagens recentes à OpenAI, usando rótulos no lugar dos nomes dos autores. A resposta aparece para os dois. No piloto temporário, use mensagens fictícias para testar a sala e os tópicos de conversa.
+Para habilitar respostas da IA na instalação privada, configure `OPENAI_API_KEY` e `STELLARDO_OPENAI_MODEL` no servidor. Cada pessoa permite o uso da IA na sala e pode retirar sua autorização. Só ao clicar em **Chamar a IA** o servidor envia até 12 mensagens recentes à OpenAI, usando rótulos no lugar dos nomes dos autores. A resposta aparece para os dois. No piloto temporário, a sala e os tópicos de conversa funcionam com a IA desativada.

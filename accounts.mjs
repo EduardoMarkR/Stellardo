@@ -161,23 +161,47 @@ export function asCouple(token, expected, update, write = false) {
   }, write);
 }
 const inviteLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const emptyHousehold = () => ({ expenses: [], transfers: [] });
+const emptyHousehold = () => ({ expenses: [], transfers: [], fixed: [] });
 
 function updateHousehold(pair, action) {
   const household = pair.household ??= emptyHousehold();
   const month = typeof action.month === 'string' && /^20\d{2}-(0[1-9]|1[0-2])$/.test(action.month) && action.month;
   const validAmount = Number.isSafeInteger(action.amount) && action.amount > 0 && action.amount <= 99_999_999;
+  if (action.type === 'fixed-status') {
+    const item = household.fixed?.find(entry => entry.id === action.id);
+    if (!item || item.version !== action.version || typeof action.active !== 'boolean') throw failure(409, 'Confira a despesa fixa atualizada.');
+    item.active = action.active;
+    item.version++;
+    return;
+  }
   if (!month || !validAmount || !['eduardo', 'stella'].includes(action.payer)) throw failure(400, 'Confira o mês, o valor e quem pagou.');
-  if (action.type === 'expense') {
+  if (action.type === 'expense' || action.type === 'fixed') {
     const description = typeof action.description === 'string' ? action.description.trim() : '';
     if (!description || description.length > 60 || !Number.isInteger(action.share) || action.share < 0 || action.share > 100) {
       throw failure(400, 'Confira a descrição e a divisão da despesa.');
     }
     const expense = { id: randomUUID(), month, description, amount: action.amount, payer: action.payer, share: action.share, version: 1 };
+    if (action.type === 'fixed') {
+      if (!Number.isInteger(action.dueDay) || action.dueDay < 1 || action.dueDay > 31) throw failure(400, 'Informe um dia de vencimento de 1 a 31.');
+      const fixed = household.fixed ??= [];
+      const index = fixed.findIndex(item => item.id === action.id);
+      if (action.id && (index < 0 || fixed[index].version !== action.version)) throw failure(409, 'Esta despesa fixa mudou. Reabra o formulário.');
+      if (!action.id && fixed.length >= 120) throw failure(409, 'A lista chegou ao limite de despesas fixas.');
+      const item = { ...expense, dueDay: action.dueDay, active: true };
+      delete item.month;
+      if (index < 0) fixed.push(item);
+      else fixed[index] = { ...item, id: action.id, version: fixed[index].version + 1, active: fixed[index].active };
+      return;
+    }
+    if (!action.id && action.fixedId) {
+      if (!household.fixed?.some(item => item.id === action.fixedId && item.active)) throw failure(409, 'A despesa fixa deixou de estar ativa.');
+      if (household.expenses.some(item => item.month === month && item.fixedId === action.fixedId)) throw failure(409, 'Esta despesa fixa já foi registrada neste mês.');
+      expense.fixedId = action.fixedId;
+    }
     if (action.id) {
       const index = household.expenses.findIndex(item => item.id === action.id && item.month === month);
       if (index < 0 || household.expenses[index].version !== action.version) throw failure(409, 'Esta despesa foi alterada. Abra o registro novamente.');
-      household.expenses[index] = { ...expense, id: action.id, version: action.version + 1 };
+      household.expenses[index] = { ...expense, id: action.id, fixedId: household.expenses[index].fixedId, version: action.version + 1 };
     } else {
       household.expenses.unshift(expense);
     }
@@ -204,7 +228,7 @@ function coupleView(database, user) {
   };
   const shared = pair.shared.map(reference => select(reference.owner === user.id ? user : partner, reference.id)).filter(Boolean);
   const names = pair.members.map(id => id === user.id ? user.name : partner.name);
-  return { partner: { name: partner.name }, inviteExpires: null, shared, own: pair.shared.filter(item => item.owner === user.id).map(item => item.id),
+  return { pairId: pair.id, partner: { name: partner.name }, inviteExpires: null, shared, own: pair.shared.filter(item => item.owner === user.id).map(item => item.id),
     household: pair.household ?? emptyHousehold(), names, viewer: pair.members[0] === user.id ? 'eduardo' : 'stella' };
 }
 
@@ -233,7 +257,7 @@ export function accessCouple(token, expected, action) {
       if (pair || pairFor(database, issuer)) throw failure(409, 'Uma das contas já está vinculada.');
       const members = [issuer.id, user.id];
       const previous = database.archivedHouseholds?.find(item => members.every(member => item.members.includes(member)));
-      database.couples.push({ id: randomUUID(), members: previous?.members ?? members, shared: [], household: previous?.household ?? emptyHousehold(), tasks: previous?.tasks ?? [] });
+      database.couples.push({ id: randomUUID(), members: previous?.members ?? members, shared: [], household: previous?.household ?? emptyHousehold(), tasks: previous?.tasks ?? [], records: previous?.records ?? {} });
       if (previous) database.archivedHouseholds = database.archivedHouseholds.filter(item => item !== previous);
       database.invites = database.invites.filter(item => !members.includes(item.owner));
     } else if (action.type === 'share') {
@@ -246,13 +270,13 @@ export function accessCouple(token, expected, action) {
     } else if (action.type === 'unlink') {
       if (pair) {
         database.couples = database.couples.filter(item => item.id !== pair.id);
-        if (pair.household?.expenses?.length || pair.household?.transfers?.length || pair.tasks?.length) {
+        if (pair.household?.expenses?.length || pair.household?.transfers?.length || pair.household?.fixed?.length || pair.tasks?.length || Object.keys(pair.records ?? {}).length) {
           database.archivedHouseholds ??= [];
-          database.archivedHouseholds.push({ members: pair.members, household: pair.household, tasks: pair.tasks, date: Date.now() });
+          database.archivedHouseholds.push({ members: pair.members, household: pair.household, tasks: pair.tasks, records: pair.records, date: Date.now() });
         }
       }
-    } else if (action.type === 'expense' || action.type === 'settlement') {
-      if (!pair) throw failure(409, 'Vincule as contas para registrar despesas do casal.');
+    } else if (['expense', 'settlement', 'fixed', 'fixed-status'].includes(action.type)) {
+      if (!pair || (action.pairId && action.pairId !== pair.id)) throw failure(409, 'Confira o vínculo antes de registrar despesas do casal.');
       updateHousehold(pair, action);
     } else {
       throw failure(400, 'Ação de vínculo desconhecida.');

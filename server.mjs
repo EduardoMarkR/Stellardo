@@ -8,6 +8,7 @@ import { financeCoachRequest, financeRequest, getConnectOrigin } from './financi
 import { pilotAccess, privateAccess } from './private-access.mjs';
 import { relationshipRequest } from './relationship-chat.mjs';
 import { updateTasks } from './household-tasks.mjs';
+import { liveRecords } from './live-records.mjs';
 
 const port = Number(process.env.STELLARDO_PORT || 4173);
 const lan = process.argv.find(argument => argument.startsWith('--lan='))?.slice('--lan='.length);
@@ -107,6 +108,10 @@ async function handleAccount(request, response, path, origin, access) {
   if (path === '/api/wallet' && method === 'POST') return json(response, 200, await accessWallet(token, await readBody(request, 256_000), expected));
   if (path === '/api/couple' && method === 'GET') return json(response, 200, await accessCouple(token, expected));
   if (path === '/api/couple' && method === 'POST') return json(response, 200, await accessCouple(token, expected, await readBody(request)));
+  if (path === '/api/records' && ['GET', 'POST'].includes(method)) {
+    const input = method === 'POST' ? await readBody(request, 256_000) : null;
+    return json(response, 200, await asCouple(token, expected, (pair, user, members) => liveRecords(pair, user, members, input), Boolean(input)));
+  }
   if (path === '/api/chores' && ['GET', 'POST'].includes(method)) {
     const action = method === 'POST' ? await readBody(request) : null;
     const result = await asCouple(token, expected, (pair, user, members) => {

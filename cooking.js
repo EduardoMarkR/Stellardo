@@ -75,19 +75,12 @@ function clearSuggestion() {
   status.textContent = 'Selecione Sugerir receita para buscar com a lista atual.';
 }
 
-function example(focus) {
-  input.value = '4 ovos, 1 tomate, 60 g de muçarela';
-  staples.checked = true;
-  suggest(focus);
-}
-
 form.addEventListener('submit', event => {
   event.preventDefault();
   suggest();
 });
 input.addEventListener('input', clearSuggestion);
 staples.addEventListener('change', clearSuggestion);
-get('cooking-example').addEventListener('click', () => example(true));
 next.addEventListener('click', () => {
   selected = (selected + 1) % choices.length;
   render();
@@ -106,5 +99,3 @@ get('cooking-copy').addEventListener('click', async () => {
     if (recipe === choices[selected]) feedback.textContent = 'A cópia falhou. Você pode selecionar e copiar o texto da receita.';
   }
 });
-
-if (new URLSearchParams(location.search).get('demo') === 'cozinhar') example(false);

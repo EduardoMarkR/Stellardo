@@ -6,3 +6,8 @@
 !.env.example
 node_modules/
 *.log
+/android/build/
+/android/dist/
+*.jks
+*.keystore
+*.p12

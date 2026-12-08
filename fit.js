@@ -150,5 +150,3 @@ copy.addEventListener('click', async () => {
     copyStatus.textContent = 'A cópia falhou. Você pode selecionar e copiar o texto da lista.';
   }
 });
-
-if (new URLSearchParams(location.search).get('demo') === 'fit') generate(false);

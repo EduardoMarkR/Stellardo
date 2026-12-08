@@ -29,64 +29,65 @@ for (const element of [
   element.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + icons[element.dataset.icon] + '</svg>';
 }
 
-const data = {
-  dezembro: {
-    individual: { income: 3250, categories: [1050, 650, 390, 450], saved: 420, target: 1200 },
-    casal: { income: 3400, categories: [1680, 740, 230, 280], saved: 960, target: 2400 }
-  },
-  novembro: {
-    individual: { income: 3080, categories: [1050, 590, 410, 470], saved: 280, target: 1200 },
-    casal: { income: 3100, categories: [1680, 690, 200, 250], saved: 720, target: 2400 }
-  }
-};
 const categoryNames = ['Moradia', 'Alimentação', 'Transporte', 'Outros'];
 const chartColors = ['#9b79c9', '#e5a2bf', '#83afd4', '#a4cbba'];
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const roundedMoney = new Intl.NumberFormat('pt-BR', {
-  style: 'currency', currency: 'BRL', maximumFractionDigits: 0
-});
 const period = document.querySelector('#period');
 const scopeButtons = [...document.querySelectorAll('[data-scope]')];
 let scope = 'individual';
+let dashboardWallet;
+let recordBridge;
+
 
 function updateDashboard() {
-  const { income, categories, saved, target } = data[period.value][scope];
-  const expenses = categories.reduce((total, amount) => total + amount, 0);
-  const percentage = Math.round(saved / target * 100);
+  if (!period.validity.valid) period.value = householdCurrentMonth;
   const isCouple = scope === 'casal';
-
-  document.querySelector('#income-label').textContent = isCouple ? 'Orçamento da casa' : 'Receitas';
-  document.querySelector('#balance').textContent = money.format(income - expenses);
-  document.querySelector('#income').textContent = money.format(income);
-  document.querySelector('#expenses').textContent = money.format(expenses);
-  document.querySelector('#chart-total').textContent = roundedMoney.format(expenses);
-  document.querySelector('#goal-scope').textContent = isCouple ? 'Meta do casal' : 'Meta individual';
-  document.querySelector('#goal-title').textContent = isCouple ? 'Mobiliar nossa casa' : 'Reserva de emergência';
-  document.querySelector('#goal-saved').textContent = roundedMoney.format(saved);
-  document.querySelector('#goal-target').textContent = 'de ' + roundedMoney.format(target);
-  document.querySelector('#goal-progress').value = percentage;
-  document.querySelector('#goal-caption').textContent = percentage + '% da meta alcançada';
+  const month = period.value;
+  const entries = (isCouple ? liveHousehold?.household.expenses ?? [] : dashboardWallet?.entries ?? [])
+    .filter(entry => isCouple ? entry.month === month : entry.date.startsWith(month));
+  const expenses = entries.filter(entry => isCouple || ['expense','bill'].includes(entry.type));
+  const total = expenses.reduce((sum, entry) => sum + entry.amount, 0);
+  const income = entries.filter(entry => entry.type === 'income').reduce((sum, entry) => sum + entry.amount, 0);
+  const categories = categoryNames.map((name, index) => expenses.filter(entry => index === categoryNames.length - 1
+    ? !categoryNames.slice(0, -1).includes(entry.category) : entry.category === name)
+    .reduce((sum, entry) => sum + entry.amount, 0));
+  get('dashboard-income-card').hidden = get('dashboard-balance-card').hidden = isCouple;
+  get('balance').textContent = entries.length ? brl(income - total) : '—';
+  get('income').textContent = entries.some(entry => entry.type === 'income') ? brl(income) : '—';
+  get('expenses').textContent = expenses.length ? brl(total) : '—';
+  get('chart-total').textContent = expenses.length ? brl(total) : '—';
+  get('overview-status').textContent = !recordBridge ? 'Entre para acompanhar seus lançamentos.' : isCouple && !liveHousehold
+    ? 'Vinculem as contas para ver as despesas da casa.' : entries.length ? 'Seus registros no mês selecionado' : 'Nenhum lançamento neste mês.';
+  const goal = goals.find(item => item.scope === scope);
+  const saved = goal?.entries.reduce((sum, entry) => sum + entry.amount, 0) ?? 0;
+  const percent = goal ? Math.min(100, Math.floor(saved * 100 / goal.target)) : 0;
+  get('goal-scope').textContent = isCouple ? 'Meta do casal' : 'Meta individual';
+  get('goal-title').textContent = goal?.title ?? 'Nenhuma meta cadastrada';
+  get('goal-saved').textContent = goal ? formatGoalAmount(goal, saved) : '';
+  get('goal-target').textContent = goal ? 'de ' + formatGoalAmount(goal, goal.target) : '';
+  get('goal-progress').hidden = !goal;
+  get('goal-progress').value = percent;
+  get('goal-caption').textContent = goal ? percent + '% da meta alcançada' : '';
 
   let start = 0;
   const segments = categories.map((amount, index) => {
-    const end = start + amount / expenses * 100;
+    const end = total ? start + amount / total * 100 : 0;
     const segment = chartColors[index] + ' ' + start + '% ' + end + '%';
     start = end;
     return segment;
   });
-  document.querySelector('#ring').style.background = 'conic-gradient(' + segments.join(',') + ')';
-
-  const rows = categories.map((amount, index) => {
+  get('ring').style.background = total ? 'conic-gradient(' + segments.join(',') + ')' : '#ede6f4';
+  get('categories').replaceChildren(...categories.flatMap((amount, index) => {
+    if (!amount) return [];
     const row = document.createElement('li');
     const dot = document.createElement('span');
     const value = document.createElement('strong');
     dot.className = 'category-dot';
     dot.style.background = chartColors[index];
-    value.textContent = roundedMoney.format(amount);
-    row.append(dot, categoryNames[index], value);
-    return row;
-  });
-  document.querySelector('#categories').replaceChildren(...rows);
+    value.textContent = brl(amount);
+    row.append(dot, isCouple ? 'Despesas da casa' : categoryNames[index], value);
+    return [row];
+  }));
 }
 
 for (const button of scopeButtons) {
@@ -97,7 +98,6 @@ for (const button of scopeButtons) {
   });
 }
 period.addEventListener('change', updateDashboard);
-updateDashboard();
 
 const get = id => document.getElementById(id);
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -120,13 +120,25 @@ const views = {
   cuidado: { container: 'care-view', heading: 'emergency-title', label: 'Casal / Cuidando de nós', title: 'Cuidando de nós', nav: 'casal' }
 };
 
+const householdSections = { 'despesas-da-casa': 'shared-title', 'despesas-fixas': 'fixed-title' };
+
+function focusHouseholdSection() {
+  const section = householdSections[location.hash.slice(1)];
+  if (!section) return false;
+  const heading = get(get('household-board').hidden ? 'household-gate-title' : section);
+  heading.tabIndex = -1;
+  heading.scrollIntoView({ block: 'start' });
+  heading.focus({ preventScroll: true });
+  return true;
+}
+
 function showView(focusHeading = false) {
   const route = window.location.hash.slice(1);
-  const current = Object.hasOwn(views, route) ? route : 'inicio';
+  const current = Object.hasOwn(householdSections, route) ? 'casal' : Object.hasOwn(views, route) ? route : 'login';
   const view = views[current];
   for (const item of Object.values(views)) get(item.container).hidden = item !== view;
   document.body.classList.toggle('auth-route', current === 'login');
-  get('period-control').hidden = current !== 'inicio' && (current !== 'casal' || document.body.classList.contains('linked-household'));
+  get('period-control').hidden = current !== 'inicio';
   get('workspace-label').textContent = view.label;
   document.title = 'Stellardo · ' + view.title;
   for (const link of navViews) {
@@ -135,7 +147,7 @@ function showView(focusHeading = false) {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (focusHeading) {
+  if (!focusHouseholdSection() && focusHeading) {
     window.scrollTo({ top: 0 });
     const heading = get(view.heading);
     heading.tabIndex = -1;
@@ -146,52 +158,19 @@ function showView(focusHeading = false) {
 window.addEventListener('hashchange', () => showView(true));
 showView();
 
-const demoPeople = { eduardo: 'Eduardo', stella: 'Stella' };
-let people = demoPeople;
-const coupleStorageKey = 'stellardo.demonstracao.casal.v1';
-const demoCouple = {
-  expenses: [
-    { id: 'd1', month: 'dezembro', description: 'Aluguel', amount: 168000, payer: 'eduardo', share: 50 },
-    { id: 'd2', month: 'dezembro', description: 'Supermercado', amount: 42850, payer: 'stella', share: 50 },
-    { id: 'd3', month: 'dezembro', description: 'Internet', amount: 11990, payer: 'eduardo', share: 50 },
-    { id: 'd4', month: 'dezembro', description: 'Luz e água', amount: 24660, payer: 'stella', share: 50 },
-    { id: 'n1', month: 'novembro', description: 'Aluguel', amount: 168000, payer: 'eduardo', share: 50 },
-    { id: 'n2', month: 'novembro', description: 'Compras da casa', amount: 53490, payer: 'stella', share: 50 }
-  ],
-  transfers: []
-};
-
-function readCouple() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(coupleStorageKey));
-    if (Array.isArray(saved?.expenses) && Array.isArray(saved?.transfers)) return saved;
-  } catch {
-    // The demo still works when browser storage is unavailable.
-  }
-  return demoCouple;
-}
-
-function storeDemo(key, content) {
-  try {
-    localStorage.setItem(key, JSON.stringify(content));
-    return true;
-  } catch {
-    return false;
-  }
-}
+let people = { eduardo: 'Primeira conta', stella: 'Segunda conta' };
 
 const brl = cents => money.format(cents / 100);
 const householdPeriod = get('household-period');
 const householdToday = new Date();
 const householdCurrentMonth = householdToday.getFullYear() + '-' + String(householdToday.getMonth() + 1).padStart(2, '0');
 const householdMonthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-householdPeriod.value = householdCurrentMonth;
+householdPeriod.value = period.value = householdCurrentMonth;
 let liveHousehold;
-const monthForCouple = () => liveHousehold ? householdPeriod.value : period.value;
-const monthLabel = month => liveHousehold ? householdMonthFormat.format(new Date(month + '-01T00:00:00Z'))
-  : [...period.options].find(option => option.value === month).textContent;
+const monthForCouple = () => householdPeriod.value;
+const monthLabel = month => householdMonthFormat.format(new Date(month + '-01T00:00:00Z'));
 const signedForEduardo = (person, amount) => person === 'eduardo' ? amount : -amount;
-let couple = readCouple();
+let couple = { expenses: [], transfers: [], fixed: [] };
 
 function summarizeCouple(month) {
   const expenses = couple.expenses.filter(expense => expense.month === month);
@@ -216,8 +195,7 @@ function renderCouple() {
   get('transfer-amount').textContent = brl(Math.abs(outstanding));
   get('transfer-direction').textContent = outstanding === 0
     ? 'Contas equilibradas neste mês'
-    : liveHousehold ? (outstanding > 0 ? people.stella + ' → ' + people.eduardo : people.eduardo + ' → ' + people.stella)
-      : outstanding > 0 ? 'Da Stella para o Eduardo' : 'Do Eduardo para a Stella';
+    : outstanding > 0 ? people.stella + ' → ' + people.eduardo : people.eduardo + ' → ' + people.stella;
   get('settle-transfer').hidden = outstanding === 0;
   get('transfer-records').hidden = transfers.length === 0;
   get('transfer-records').textContent = transfers.map(transfer =>
@@ -235,6 +213,49 @@ function renderCouple() {
     return fragment;
   });
   get('shared-expenses').replaceChildren(...rows);
+  renderFixed();
+}
+
+function renderFixed() {
+  const fixed = couple.fixed ?? [];
+  const rows = fixed.map(template => {
+    const row = document.createElement('li');
+    const content = document.createElement('div');
+    const name = document.createElement('strong');
+    const detail = document.createElement('p');
+    const actions = document.createElement('div');
+    actions.className = 'fixed-buttons';
+    name.textContent = template.description;
+    const [year, month] = monthForCouple().split('-').map(Number);
+    const due = Math.min(template.dueDay, new Date(Date.UTC(year, month, 0)).getUTCDate());
+    const paid = couple.expenses.some(item => item.month === monthForCouple() && item.fixedId === template.id);
+    detail.className = 'muted';
+    detail.textContent = brl(template.amount) + ' por mês · Vence dia ' + due + (template.active ? '' : ' · Pausada');
+    content.append(name, detail);
+    const control = (label, action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-button';
+      button.textContent = label;
+      button.setAttribute('aria-label', label + ' · ' + template.description);
+      button.addEventListener('click', action);
+      actions.append(button);
+      return button;
+    };
+    control('Editar', () => openExpense(template, 'fixed'));
+    if (template.active) control(paid ? 'Registrada neste mês' : 'Registrar pagamento', () => openExpense(template, 'payment')).disabled = paid;
+    control(template.active ? 'Pausar' : 'Reativar', async event => {
+      event.currentTarget.disabled = true;
+      try {
+        await commitCouple('Despesa fixa atualizada.', { type: 'fixed-status', id: template.id, version: template.version, active: !template.active });
+      } catch (error) { get('fixed-status').textContent = error.message; renderFixed(); }
+    });
+    row.className = 'fixed-row';
+    row.append(content, actions);
+    return row;
+  });
+  get('fixed-empty').hidden = rows.length > 0;
+  get('fixed-list').replaceChildren(...rows);
 }
 
 function parseAmount(input) {
@@ -248,6 +269,8 @@ const expenseDialog = get('expense-dialog');
 const expenseForm = get('expense-form');
 const expenseFields = expenseForm.elements;
 let activeExpense;
+let expenseMode = 'expense';
+let fixedPayment;
 
 function updateSplit() {
   const custom = expenseFields.split.value === 'custom';
@@ -258,12 +281,18 @@ function updateSplit() {
     : '—';
 }
 
-function openExpense(expense) {
-  activeExpense = expense;
+function openExpense(expense, mode = 'expense') {
+  if (!liveHousehold) return;
+  expenseMode = mode;
+  fixedPayment = mode === 'payment' ? expense : undefined;
+  activeExpense = mode === 'payment' ? undefined : expense;
   expenseForm.reset();
   get('expense-feedback').textContent = '';
-  get('expense-title').textContent = expense ? 'Editar despesa' : 'Nova despesa';
-  get('expense-period').textContent = monthLabel(monthForCouple());
+  get('expense-title').textContent = mode === 'fixed' ? (expense ? 'Editar despesa fixa' : 'Nova despesa fixa')
+    : mode === 'payment' ? 'Registrar pagamento da despesa fixa' : expense ? 'Editar despesa' : 'Nova despesa';
+  get('expense-period').textContent = mode === 'fixed' ? 'Valor mensal previsto' : monthLabel(monthForCouple());
+  get('fixed-due-wrap').hidden = expenseFields.dueDay.disabled = mode !== 'fixed';
+  get('expense-payer-label').textContent = mode === 'fixed' ? 'Quem costuma pagar?' : 'Quem pagou?';
   expenseFields.payer.value = liveHousehold?.viewer ?? 'eduardo';
   if (expense) {
     expenseFields.description.value = expense.description;
@@ -271,25 +300,21 @@ function openExpense(expense) {
     expenseFields.payer.value = expense.payer;
     expenseFields.split.value = expense.share === 50 ? 'equal' : 'custom';
     expenseFields.share.value = expense.share;
+    if (mode === 'fixed') expenseFields.dueDay.value = expense.dueDay;
   }
   updateSplit();
   expenseDialog.showModal();
   expenseFields.description.focus();
 }
 
-async function commitCouple(next, message, action) {
-  if (liveHousehold) {
-    await liveHousehold.save(action);
-    get('couple-status').textContent = message;
-    return;
-  }
-  couple = next;
-  const saved = storeDemo(coupleStorageKey, next);
-  renderCouple();
-  get('couple-status').textContent = saved ? message : message + ' O navegador mantém esta alteração até a página ser recarregada.';
+async function commitCouple(message, action) {
+  if (!liveHousehold) throw new Error('Vinculem as contas antes de salvar.');
+  await liveHousehold.save(action);
+  get('couple-status').textContent = message;
 }
 
 get('new-expense').addEventListener('click', () => openExpense());
+get('new-fixed').addEventListener('click', () => openExpense(undefined, 'fixed'));
 get('close-expense').addEventListener('click', () => expenseDialog.close());
 expenseFields.split.addEventListener('change', updateSplit);
 expenseFields.share.addEventListener('input', updateSplit);
@@ -312,13 +337,11 @@ expenseForm.addEventListener('submit', async event => {
     payer: expenseFields.payer.value,
     share: expenseFields.split.value === 'equal' ? 50 : expenseFields.share.valueAsNumber
   };
-  const expenses = activeExpense
-    ? couple.expenses.map(item => item.id === expense.id ? expense : item)
-    : [expense, ...couple.expenses];
   submit.disabled = true;
   try {
-    await commitCouple({ ...couple, expenses }, 'Despesa salva.', {
-      ...expense, id: activeExpense?.id, version: activeExpense?.version, type: 'expense'
+    await commitCouple(expenseMode === 'fixed' ? 'Despesa fixa salva.' : 'Despesa salva.', {
+      ...expense, id: activeExpense?.id, version: activeExpense?.version, type: expenseMode === 'fixed' ? 'fixed' : 'expense',
+      dueDay: expenseFields.dueDay.valueAsNumber, fixedId: fixedPayment?.id
     });
     if (expenseDialog.open) expenseDialog.close();
   } catch (error) {
@@ -354,7 +377,7 @@ transferForm.addEventListener('submit', async event => {
   const transfer = { month: monthForCouple(), payer: outstanding > 0 ? 'stella' : 'eduardo', amount };
   submit.disabled = true;
   try {
-    await commitCouple({ ...couple, transfers: [...couple.transfers, transfer] }, 'Repasse registrado.', { ...transfer, type: 'settlement' });
+    await commitCouple('Repasse registrado.', { ...transfer, type: 'settlement' });
     if (transferDialog.open) transferDialog.close();
     if (get('settle-transfer').hidden) get('new-expense').focus({ preventScroll: true });
   } catch (error) {
@@ -362,7 +385,6 @@ transferForm.addEventListener('submit', async event => {
   } finally { submit.disabled = false; }
 });
 
-period.addEventListener('change', renderCouple);
 householdPeriod.addEventListener('change', () => {
   if (!householdPeriod.validity.valid) householdPeriod.value = householdCurrentMonth;
   renderCouple();
@@ -376,8 +398,9 @@ window.addEventListener('stellardo-household', event => {
   }
   document.body.classList.toggle('linked-household', Boolean(liveHousehold));
   get('household-period-wrap').hidden = !liveHousehold;
-  if (location.hash === '#casal') get('period-control').hidden = Boolean(liveHousehold);
-  const [first, second] = liveHousehold?.names ?? ['Eduardo', 'Stella'];
+  get('household-avatars').hidden = get('household-board').hidden = !liveHousehold;
+  get('household-gate').hidden = Boolean(liveHousehold);
+  const [first, second] = liveHousehold?.names ?? ['Primeira conta', 'Segunda conta'];
   people = { eduardo: first, stella: second };
   get('household-avatars').setAttribute('aria-label', first + ' e ' + second);
   for (const [key, name] of [['first', first], ['second', second]]) {
@@ -388,40 +411,21 @@ window.addEventListener('stellardo-household', event => {
   }
   expenseFields.payer.options[0].text = first;
   expenseFields.payer.options[1].text = second;
-  get('household-caption').textContent = liveHousehold ? 'Visíveis às duas contas vinculadas' : 'Dados de demonstração · salvos neste navegador';
-  couple = liveHousehold?.household ?? readCouple();
+  couple = liveHousehold?.household ?? { expenses: [], transfers: [], fixed: [] };
   renderCouple();
-});
-window.addEventListener('storage', event => {
-  if (event.key !== coupleStorageKey || liveHousehold) return;
-  couple = readCouple();
-  renderCouple();
+  if (wasLinked !== Boolean(liveHousehold)) focusHouseholdSection();
+  if (recordBridge) {
+    if (recordsView?.pairId && recordsView.pairId !== liveHousehold?.pairId) applyRecords(undefined);
+    updateDashboard();
+    void refreshRecords();
+  }
 });
 renderCouple();
 
-const goalsKey = 'stellardo.demonstracao.metas.v1';
-const initialGoals = [
-  { id: 'g1', title: 'Reserva de emergência', scope: 'individual', kind: 'money', target: 120000, deadline: '2027-03-31',
-    entries: [{ person: 'eduardo', amount: 42000 }] },
-  { id: 'g2', title: 'Mobiliar nossa casa', scope: 'casal', kind: 'money', target: 240000, deadline: '2027-02-28',
-    entries: [{ person: 'eduardo', amount: 54000 }, { person: 'stella', amount: 42000 }] },
-  { id: 'g3', title: 'Criar uma rotina de caminhada', scope: 'individual', kind: 'steps', target: 12, deadline: '',
-    entries: [{ person: 'eduardo', amount: 4 }] }
-];
 const goalDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const goalFilters = [...document.querySelectorAll('[data-goal-filter]')];
 let goalsFilter = 'all';
-let goals = readGoals();
-
-function readGoals() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(goalsKey));
-    if (Array.isArray(saved)) return saved;
-  } catch {
-    // The demo can also run without browser storage.
-  }
-  return initialGoals;
-}
+let goals = [];
 
 function formatGoalAmount(goal, amount) {
   return goal.kind === 'money' ? brl(amount) : amount + (amount === 1 ? ' etapa' : ' etapas');
@@ -458,8 +462,8 @@ function renderGoals() {
     field('progress').setAttribute('aria-label', 'Progresso de ' + goal.title);
     field('percent').textContent = percentage + '%';
     field('people').hidden = !isCouple;
-    field('eduardo').textContent = 'Eduardo · ' + formatGoalAmount(goal, totals.eduardo);
-    field('stella').textContent = 'Stella · ' + formatGoalAmount(goal, totals.stella);
+    field('eduardo').textContent = people.eduardo + ' · ' + formatGoalAmount(goal, totals.eduardo);
+    field('stella').textContent = people.stella + ' · ' + formatGoalAmount(goal, totals.stella);
     field('edit').setAttribute('aria-label', 'Editar meta ' + goal.title);
     field('edit').addEventListener('click', () => openGoal(goal));
     field('record').textContent = action;
@@ -483,10 +487,9 @@ for (const button of goalFilters) {
   button.addEventListener('click', () => filterGoals(button.dataset.goalFilter));
 }
 
-function saveGoals(next, message) {
-  goals = next;
-  const saved = storeDemo(goalsKey, next);
-  get('goals-status').textContent = saved ? message : message + ' O navegador mantém esta alteração até a página ser recarregada.';
+async function saveGoals(next, goal) {
+  const kind = goal.scope === 'casal' ? 'coupleGoals' : 'personalGoals';
+  await saveRecord(kind, next.filter(item => item.scope === goal.scope));
 }
 
 function goalInputAmount(input, kind) {
@@ -509,11 +512,13 @@ function updateGoalKind() {
 }
 
 function openGoal(goal) {
+  if (!recordsView) return;
   editingGoalId = goal?.id ?? null;
   goalForm.reset();
   get('goal-form-title').textContent = goal ? 'Editar meta' : 'Nova meta';
   get('goal-form-feedback').textContent = '';
   goalFields.scope.disabled = Boolean(goal);
+  goalFields.scope.options[1].disabled = !recordsView.pairId;
   goalFields.kind.disabled = Boolean(goal);
   if (goal) {
     goalFields.title.value = goal.title;
@@ -521,7 +526,7 @@ function openGoal(goal) {
     goalFields.kind.value = goal.kind;
     goalFields.target.value = goal.kind === 'money' ? brl(goal.target).replace(/^R\$\s*/, '') : goal.target;
     goalFields.deadline.value = goal.deadline;
-  } else if (goalsFilter !== 'all') {
+  } else if (goalsFilter !== 'all' && (goalsFilter !== 'casal' || recordsView.pairId)) {
     goalFields.scope.value = goalsFilter;
   }
   updateGoalKind();
@@ -535,7 +540,7 @@ goalFields.kind.addEventListener('change', () => {
   goalFields.target.value = '';
   updateGoalKind();
 });
-goalForm.addEventListener('submit', event => {
+goalForm.addEventListener('submit', async event => {
   event.preventDefault();
   const previous = goals.find(goal => goal.id === editingGoalId);
   const title = goalFields.title.value.trim();
@@ -556,10 +561,12 @@ goalForm.addEventListener('submit', event => {
     deadline: goalFields.deadline.value,
     entries: previous?.entries ?? []
   };
-  goalDialog.close();
-  saveGoals(previous ? goals.map(item => item.id === goal.id ? goal : item) : [goal, ...goals], 'Meta salva.');
-  filterGoals(goalsFilter === 'all' ? 'all' : goal.scope);
-  focusGoal(goal.id);
+  try {
+    await saveGoals(previous ? goals.map(item => item.id === goal.id ? goal : item) : [goal, ...goals], goal);
+    goalDialog.close();
+    filterGoals(goalsFilter === 'all' ? 'all' : goal.scope);
+    focusGoal(goal.id);
+  } catch (error) { get('goal-form-feedback').textContent = error.message; }
 });
 
 function focusGoal(id) {
@@ -583,6 +590,9 @@ function openGoalProgress(goal) {
   get('goal-progress-feedback').textContent = '';
   get('goal-progress-person').hidden = !isCouple;
   progressFields.person.disabled = !isCouple;
+  progressFields.person.options[0].text = people.eduardo;
+  progressFields.person.options[1].text = people.stella;
+  progressFields.person.value = liveHousehold?.viewer ?? 'eduardo';
   progressFields.amount.inputMode = isMoney ? 'decimal' : 'numeric';
   progressFields.amount.placeholder = isMoney ? '0,00' : 'Ex.: 1';
   progressDialog.showModal();
@@ -590,7 +600,7 @@ function openGoalProgress(goal) {
 }
 
 get('close-goal-progress').addEventListener('click', () => progressDialog.close());
-progressForm.addEventListener('submit', event => {
+progressForm.addEventListener('submit', async event => {
   event.preventDefault();
   const goal = goals.find(item => item.id === progressGoalId);
   const amount = goal ? goalInputAmount(progressFields.amount.value, goal.kind) : 0;
@@ -602,16 +612,11 @@ progressForm.addEventListener('submit', event => {
   }
   const person = goal.scope === 'casal' ? progressFields.person.value : 'eduardo';
   const updated = { ...goal, entries: [...goal.entries, { person, amount }] };
-  progressDialog.close();
-  saveGoals(goals.map(item => item.id === goal.id ? updated : item), 'Progresso registrado.');
-  renderGoals();
-  focusGoal(goal.id);
-});
-
-window.addEventListener('storage', event => {
-  if (event.key !== goalsKey) return;
-  goals = readGoals();
-  renderGoals();
+  try {
+    await saveGoals(goals.map(item => item.id === goal.id ? updated : item), goal);
+    progressDialog.close();
+    focusGoal(goal.id);
+  } catch (error) { get('goal-progress-feedback').textContent = error.message; }
 });
 renderGoals();
 
@@ -619,15 +624,6 @@ for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => get(button.dataset.close).close());
 }
 
-function readDemo(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-const dateKey = 'stellardo.demonstracao.datas.v1';
 const dayMs = 24 * 60 * 60 * 1000;
 const shortDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dateDialog = get('date-dialog');
@@ -639,14 +635,9 @@ const today = () => {
   const local = new Date();
   return Date.UTC(local.getFullYear(), local.getMonth(), local.getDate());
 };
-const sampleStart = today();
-const sampleDates = [
-  { id: 'date1', name: 'Aniversário de namoro (exemplo)', date: isoDate(sampleStart + 3 * dayMs), yearly: true, lead: 7 },
-  { id: 'date2', name: 'Dia da mudança (exemplo)', date: isoDate(sampleStart + 19 * dayMs), yearly: false, lead: 3 }
-];
-let specialDates = readDemo(dateKey, sampleDates);
+let specialDates = [];
 let editingDateId = null;
-let lastDateRender = sampleStart;
+let lastDateRender = today();
 
 function nextOccurrence(event, now) {
   const original = utcDay(event.date);
@@ -720,7 +711,7 @@ function openDate(event) {
 }
 
 get('new-date').addEventListener('click', () => openDate());
-dateForm.addEventListener('submit', event => {
+dateForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = dateFields.name.value.trim();
   if (!name) {
@@ -729,21 +720,16 @@ dateForm.addEventListener('submit', event => {
     return;
   }
   const item = { id: editingDateId ?? newId(), name, date: dateFields.date.value, yearly: dateFields.yearly.checked, lead: Number(dateFields.lead.value) };
-  specialDates = editingDateId ? specialDates.map(old => old.id === item.id ? item : old) : [...specialDates, item];
-  const saved = storeDemo(dateKey, specialDates);
-  dateDialog.close();
-  get('dates-status').textContent = saved ? 'Data salva.' : 'Data disponível até recarregar a página.';
-  renderDates();
-  get('new-date').focus();
+  const next = editingDateId ? specialDates.map(old => old.id === item.id ? item : old) : [...specialDates, item];
+  try {
+    await saveRecord('dates', next);
+    dateDialog.close();
+    get('dates-status').textContent = 'Data salva.';
+    get('new-date').focus();
+  } catch (error) { get('date-feedback').textContent = error.message; }
 });
 
 window.addEventListener('hashchange', renderDates);
-window.addEventListener('storage', event => {
-  if (event.key === dateKey) {
-    specialDates = readDemo(dateKey, sampleDates);
-    renderDates();
-  }
-});
 function refreshCalendar() {
   if (lastDateRender !== today()) renderDates();
 }
@@ -754,33 +740,50 @@ renderDates();
 const careDialog = get('care-dialog');
 const careForm = get('care-form');
 const careFields = ['blood', 'allergies', 'medication', 'contact'];
-get('edit-care').addEventListener('click', () => careDialog.showModal());
-careForm.addEventListener('submit', event => {
-  event.preventDefault();
-  for (const field of careFields) get('care-' + field).textContent = careForm.elements[field].value.trim() || 'A preencher';
-  careDialog.close();
+const careNames = ['Tipo sanguíneo', 'Alergias', 'Medicamentos em uso', 'Contato de emergência'];
+function renderCare() {
+  const own = recordsView?.records.care.value;
+  for (const field of careFields) get('care-' + field).textContent = own?.[field] || 'A preencher';
+  get('edit-care').disabled = !own;
+  const control = get('care-share');
+  control.disabled = !recordsView?.pairId;
+  control.checked = Boolean(own?.shared);
+  get('care-state').textContent = !own ? 'Entre para preencher sua ficha.' : own.shared ? 'Sua ficha está compartilhada.' : 'Sua ficha está privada.';
+  get('partner-emergency').textContent = recordsView?.partner ? 'Ficha de ' + recordsView.partner : 'Ficha da outra pessoa';
+  const other = recordsView?.partnerCare;
+  const list = get('partner-care-data');
+  list.hidden = !other;
+  get('partner-care-status').textContent = other ? '' : 'A ficha aparece aqui quando a outra conta autorizar.';
+  list.replaceChildren(...(other ? careFields.flatMap((field, index) => {
+    const row = document.createElement('div');
+    const label = document.createElement('dt');
+    const value = document.createElement('dd');
+    label.textContent = careNames[index];
+    value.textContent = other[field] || 'A preencher';
+    row.append(label, value);
+    return [row];
+  }) : []));
+}
+get('edit-care').addEventListener('click', () => {
+  const currentCare = recordsView?.records.care.value;
+  if (!currentCare) return;
+  for (const field of careFields) careForm.elements[field].value = currentCare[field];
+  get('care-form-feedback').textContent = '';
+  careDialog.showModal();
 });
-get('care-share').addEventListener('change', event => {
-  get('care-state').textContent = event.target.checked
-    ? 'Autorização simulada para Stella. Você pode desmarcar a qualquer momento.'
-    : 'Sua ficha está privada na prévia.';
+careForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const value = Object.fromEntries(careFields.map(key => [key, careForm.elements[key].value.trim()]));
+  try {
+    await saveRecord('care', { ...value, shared: recordsView.records.care.value.shared });
+    careDialog.close();
+  } catch (error) { get('care-form-feedback').textContent = error.message; }
+});
+get('care-share').addEventListener('change', async event => {
+  try { await saveRecord('care', { ...recordsView.records.care.value, shared: event.target.checked }); }
+  catch (error) { renderCare(); get('care-state').textContent = error.message; }
 });
 
-const marketKey = 'stellardo.demonstracao.mercado.v1';
-const sampleMarket = {
-  selected: 'week',
-  lists: [
-    { id: 'week', name: 'Compra da semana', items: [
-      { id: 'rice', name: 'Arroz', quantity: '1 pacote', done: false },
-      { id: 'tomato', name: 'Tomate', quantity: '6 unidades', done: false },
-      { id: 'milk', name: 'Leite', quantity: '2 litros', done: false },
-      { id: 'coffee', name: 'Café', quantity: '1 pacote', done: true }
-    ] },
-    { id: 'pantry', name: 'Reposição da despensa', items: [
-      { id: 'pasta', name: 'Macarrão', quantity: '2 pacotes', done: false }
-    ] }
-  ]
-};
 const marketPicker = get('market-list-picker');
 const marketAdd = get('market-item-form');
 const marketListDialog = get('market-list-dialog');
@@ -788,7 +791,7 @@ const marketListForm = get('market-list-form');
 const marketEditDialog = get('market-edit-dialog');
 const marketEditForm = get('market-edit-form');
 const marketFilters = [...document.querySelectorAll('[data-market-filter]')];
-let market = readDemo(marketKey, sampleMarket);
+let market = { selected: null, lists: [] };
 let marketFilter = 'all';
 let editingMarketListId;
 let marketEdit;
@@ -798,16 +801,23 @@ function marketList() {
   return market.lists.find(list => list.id === market.selected) ?? market.lists[0];
 }
 
-function saveMarket(next, message = '') {
-  market = next;
-  const saved = storeDemo(marketKey, market);
-  get('market-status').textContent = saved ? message : 'Alterações disponíveis até recarregar a página.';
-  renderMarket();
+async function saveMarket(next, message = '') {
+  try {
+    await saveRecord('market', next.lists);
+    market.selected = next.selected;
+    get('market-status').textContent = message;
+    renderMarket();
+    return true;
+  } catch (error) {
+    renderMarket();
+    get('market-status').textContent = error.message;
+    return false;
+  }
 }
 
 function replaceMarketItems(id, items, message) {
   const lists = market.lists.map(list => list.id === id ? { ...list, items } : list);
-  saveMarket({ ...market, lists }, message);
+  return saveMarket({ ...market, lists }, message);
 }
 
 function focusMarketItem(id, control) {
@@ -829,9 +839,9 @@ function marketRow(item, list) {
   check.type = 'checkbox';
   check.checked = item.done;
   check.setAttribute('aria-label', item.name + (item.quantity ? ', ' + item.quantity : '') + ', comprado');
-  check.addEventListener('change', () => {
+  check.addEventListener('change', async () => {
     const items = list.items.map(other => other.id === item.id ? { ...other, done: check.checked } : other);
-    replaceMarketItems(list.id, items, item.name + (check.checked ? ' marcado como comprado.' : ' voltou aos pendentes.'));
+    await replaceMarketItems(list.id, items, item.name + (check.checked ? ' marcado como comprado.' : ' voltou aos pendentes.'));
     focusMarketItem(item.id, 'input');
   });
   name.textContent = item.name;
@@ -850,6 +860,22 @@ function marketRow(item, list) {
 
 function renderMarket() {
   const list = marketList();
+  const linked = Boolean(recordsView?.pairId);
+  get('new-market-list').disabled = !linked;
+  get('market-access').textContent = linked ? 'Lista sincronizada com a outra conta.' : 'Vinculem suas contas em Compartilhados para criar listas.';
+  get('rename-market-list').disabled = !list;
+  marketPicker.disabled = !list;
+  marketAdd.hidden = !list;
+  if (!list) {
+    marketPicker.replaceChildren();
+    get('market-list-title').textContent = 'Nenhuma lista cadastrada';
+    get('market-count').textContent = '';
+    get('market-items').replaceChildren();
+    get('market-empty').hidden = true;
+    get('uncheck-market-items').hidden = true;
+    get('market-removal').hidden = true;
+    return;
+  }
   const visible = list.items.filter(item => marketFilter === 'all' || (marketFilter === 'done' ? item.done : !item.done));
   const bought = list.items.filter(item => item.done).length;
   marketPicker.replaceChildren(...market.lists.map(other => new Option(other.name, other.id, false, other.id === list.id)));
@@ -867,7 +893,8 @@ function renderMarket() {
 
 marketPicker.addEventListener('change', () => {
   marketFilter = 'all';
-  saveMarket({ ...market, selected: marketPicker.value });
+  market.selected = marketPicker.value;
+  renderMarket();
 });
 for (const button of marketFilters) {
   button.addEventListener('click', () => {
@@ -876,7 +903,7 @@ for (const button of marketFilters) {
   });
 }
 
-marketAdd.addEventListener('submit', event => {
+marketAdd.addEventListener('submit', async event => {
   event.preventDefault();
   const name = marketAdd.elements.name.value.trim();
   if (!name) {
@@ -887,7 +914,7 @@ marketAdd.addEventListener('submit', event => {
   const list = marketList();
   const item = { id: newId(), name, quantity: marketAdd.elements.quantity.value.trim(), done: false };
   if (marketFilter === 'done') marketFilter = 'pending';
-  replaceMarketItems(list.id, [item, ...list.items], 'Item adicionado.');
+  if (!await replaceMarketItems(list.id, [item, ...list.items], 'Item adicionado.')) return;
   marketAdd.reset();
   marketAdd.elements.name.focus();
 });
@@ -910,7 +937,7 @@ function openMarketList(list) {
 
 get('new-market-list').addEventListener('click', () => openMarketList());
 get('rename-market-list').addEventListener('click', () => openMarketList(marketList()));
-marketListForm.addEventListener('submit', event => {
+marketListForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = marketListForm.elements.name.value.trim();
   if (!name) {
@@ -922,8 +949,11 @@ marketListForm.addEventListener('submit', event => {
   const list = existing ? { ...existing, name } : { id: newId(), name, items: [] };
   const lists = existing ? market.lists.map(other => other.id === list.id ? list : other) : [...market.lists, list];
   marketFilter = 'all';
+  if (!await saveMarket({ selected: list.id, lists }, existing ? 'Lista renomeada.' : 'Lista criada.')) {
+    get('market-list-feedback').textContent = get('market-status').textContent;
+    return;
+  }
   marketListDialog.close();
-  saveMarket({ selected: list.id, lists }, existing ? 'Lista renomeada.' : 'Lista criada.');
   marketAdd.elements.name.focus();
 });
 
@@ -936,7 +966,7 @@ function openMarketItem(list, item) {
   marketEditForm.elements.name.focus();
 }
 
-marketEditForm.addEventListener('submit', event => {
+marketEditForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = marketEditForm.elements.name.value.trim();
   if (!name) {
@@ -947,8 +977,11 @@ marketEditForm.addEventListener('submit', event => {
   const list = market.lists.find(other => other.id === marketEdit.listId);
   const items = list.items.map(item => item.id === marketEdit.itemId
     ? { ...item, name, quantity: marketEditForm.elements.quantity.value.trim() } : item);
+  if (!await replaceMarketItems(list.id, items, 'Item atualizado.')) {
+    get('market-edit-feedback').textContent = get('market-status').textContent;
+    return;
+  }
   marketEditDialog.close();
-  replaceMarketItems(list.id, items, 'Item atualizado.');
   focusMarketItem(marketEdit.itemId, 'button');
 });
 get('remove-market-item').addEventListener('click', () => {
@@ -970,9 +1003,90 @@ get('undo-market-removal').addEventListener('click', () => {
   focusMarketItem(item.id, 'button');
 });
 
-window.addEventListener('storage', event => {
-  if (event.key !== marketKey) return;
-  market = readDemo(marketKey, sampleMarket);
+let recordsView;
+let recordsBusy = false;
+let recordsRequest = 0;
+let recordsLoading = false;
+
+function applyRecords(view) {
+  const differentPair = recordsView?.pairId !== view?.pairId;
+  recordsView = view;
+  goals = [...(view?.records.personalGoals.value ?? []), ...(view?.records.coupleGoals.value ?? [])];
+  specialDates = view?.records.dates.value ?? [];
+  market = { selected: differentPair ? null : market.selected, lists: view?.records.market.value ?? [] };
+  if (differentPair) marketRemoval = null;
+  get('new-goal').disabled = !view;
+  get('new-date').disabled = !view?.pairId;
+  get('goals-empty').textContent = view ? 'Nenhuma meta neste filtro. Use “Nova meta” para criar a primeira.' : 'Entre na sua conta para cadastrar uma meta.';
+  get('dates-empty').textContent = view?.pairId ? 'Cadastrem a primeira data de vocês.' : 'Vinculem as contas em Compartilhados para cadastrar datas.';
+  renderGoals();
+  renderDates();
   renderMarket();
+  renderCare();
+  updateDashboard();
+}
+
+async function refreshRecords(force = false) {
+  const connection = recordBridge;
+  if (!connection || recordsBusy || recordsLoading || (!force && document.querySelector('dialog[open]'))) return;
+  const number = ++recordsRequest;
+  recordsLoading = true;
+  try {
+    const next = await connection.request('records');
+    if (number === recordsRequest && JSON.stringify(next) !== JSON.stringify(recordsView)) applyRecords(next);
+  } catch (error) {
+    if (number !== recordsRequest) return;
+    if ([401, 409].includes(error.status)) {
+      applyRecords(undefined);
+      void connection.resession();
+    }
+    const fields = { '#metas': 'goals-status', '#datas': 'dates-status', '#mercado': 'market-status', '#cuidado': 'care-state' };
+    if (fields[location.hash]) get(fields[location.hash]).textContent = error.message;
+  } finally {
+    if (number === recordsRequest) recordsLoading = false;
+  }
+}
+
+async function saveRecord(kind, value) {
+  if (!recordBridge || !recordsView) throw new Error('Entre na sua conta e reabra a tela.');
+  if (recordsBusy) throw new Error('Aguarde o registro anterior terminar.');
+  const number = ++recordsRequest;
+  recordsLoading = false;
+  recordsBusy = true;
+  try {
+    const response = await recordBridge.request('records', { kind, value, pairId: recordsView.pairId, version: recordsView.records[kind].version });
+    if (number !== recordsRequest) throw new Error('A conta ativa mudou.');
+    applyRecords(response);
+  } catch (error) {
+    if (number === recordsRequest) {
+      recordsBusy = false;
+      if ([401, 409].includes(error.status)) await refreshRecords(true);
+    }
+    throw error;
+  } finally {
+    if (number === recordsRequest) recordsBusy = false;
+  }
+}
+
+window.addEventListener('stellardo-account', event => {
+  recordsRequest++;
+  recordsBusy = recordsLoading = false;
+  recordBridge = event.detail;
+  dashboardWallet = undefined;
+  for (const dialog of [goalDialog, progressDialog, dateDialog, careDialog, marketListDialog, marketEditDialog]) if (dialog.open) dialog.close();
+  get('dashboard-greeting').textContent = event.detail ? 'Olá, ' + event.detail.name + '. Veja seus registros deste mês.' : 'Acompanhe o que vocês registram no Stellardo.';
+  applyRecords(undefined);
+  void refreshRecords();
 });
-renderMarket();
+window.addEventListener('stellardo-wallet', event => {
+  dashboardWallet = event.detail;
+  updateDashboard();
+});
+const recordRoutes = ['#inicio', '#casal', '#compartilhados', '#metas', '#mercado', '#datas', '#cuidado'];
+function refreshActiveRecords() {
+  if (!document.hidden && recordRoutes.includes(location.hash)) void refreshRecords();
+}
+window.addEventListener('hashchange', refreshActiveRecords);
+document.addEventListener('visibilitychange', refreshActiveRecords);
+setInterval(refreshActiveRecords, 4000);
+applyRecords(undefined);

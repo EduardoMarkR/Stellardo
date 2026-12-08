@@ -1,4 +1,4 @@
-import { accountKinds, applyWalletAction, categories, suggestedCategory, walletBalances, walletInvoices } from './wallet-data.mjs';
+import { accountKinds, categories, suggestedCategory, walletBalances, walletInvoices } from './wallet-data.mjs';
 import { walletTools } from './wallet-tools.mjs';
 
 const get = id => document.getElementById(id);
@@ -12,7 +12,6 @@ const localDate = new Date();
 const pad = number => String(number).padStart(2, '0');
 const today = localDate.getFullYear() + '-' + pad(localDate.getMonth() + 1) + '-' + pad(localDate.getDate());
 const currentMonth = today.slice(0, 7);
-const demoDate = day => currentMonth + '-' + pad(day);
 const authForm = get('login-form');
 const authFields = authForm.elements;
 const authFeedback = get('login-feedback');
@@ -23,30 +22,8 @@ const monthInput = get('wallet-month');
 const tabButtons = [...document.querySelectorAll('[data-wallet-tab]')];
 monthInput.value = currentMonth;
 
-const sample = () => ({
-  accounts: [
-    { id: 'day', name: 'Conta do dia a dia', kind: 'Conta corrente', initial: 62500 },
-    { id: 'savings', name: 'Minha reserva', kind: 'Poupança', initial: 119000 }
-  ],
-  entries: [
-    { id: 'sample1', account: 'day', type: 'income', name: 'Receita mensal', date: demoDate(5), amount: 310000, category: 'Renda' },
-    { id: 'sample2', account: 'day', type: 'expense', name: 'Supermercado', date: demoDate(6), amount: 24890, category: 'Alimentação' },
-    { id: 'sample3', account: 'day', type: 'expense', name: 'Internet', date: demoDate(7), amount: 10990, category: 'Moradia' },
-    { id: 'sample4', account: 'day', target: 'savings', type: 'transfer', name: 'Guardar na reserva', date: demoDate(7), amount: 22000 }
-  ],
-  cards: [{ id: 'credit', name: 'Cartão do dia a dia', limit: 360000, dueDay: 20 }],
-  purchases: [
-    { id: 'sample5', card: 'credit', name: 'Cadeira de trabalho', amount: 44990, installments: 3, month: currentMonth },
-    { id: 'sample6', card: 'credit', name: 'Farmácia', amount: 7290, installments: 1, month: currentMonth }
-  ],
-  reminders: [{ id: 'sample7', name: 'Conta de energia', amount: 13650, date: demoDate(18), completed: false }],
-  budgets: [{ month: currentMonth, category: 'Alimentação', limit: 53000 }, { month: currentMonth, category: 'Moradia', limit: 10500 },
-    { month: currentMonth, category: 'Transporte', limit: 25000 }]
-});
-
-let demo = new URLSearchParams(location.search).get('demo') === 'carteira';
 let user = null;
-let wallet = demo ? sample() : null;
+let wallet = null;
 let selectedTab = 'entries';
 let authMode = 'login';
 let loadVersion = 0;
@@ -93,12 +70,11 @@ function busy(form, value) {
 
 function showAuth() {
   get('account-link').textContent = user ? 'Minha conta' : 'Entrar';
-  get('rail-profile-name').textContent = user?.name ?? 'Eduardo';
-  get('rail-profile-avatar').textContent = user ? [...user.name][0] : 'E';
-  get('rail-profile-caption').textContent = user ? 'Perfil individual' : 'Perfil de demonstração';
+  get('rail-profile-name').textContent = user?.name ?? 'Minha conta';
+  get('rail-profile-avatar').textContent = user ? [...user.name][0] : '–';
+  get('rail-profile-caption').textContent = user ? 'Perfil individual' : 'Aguardando login';
   get('login-switch').hidden = Boolean(user);
   authForm.hidden = Boolean(user);
-  get('login-demo').hidden = Boolean(user);
   get('account-session').hidden = !user;
   get('account-email').textContent = user?.email ?? '';
   get('login-title').textContent = user ? 'Olá, ' + user.name + '.' : 'Sua vida financeira começa aqui.';
@@ -108,7 +84,6 @@ function showAuth() {
 function setUser(next) {
   loadVersion++;
   user = next;
-  demo = false;
   wallet = null;
   if (walletDialog.open) walletDialog.close();
   showAuth();
@@ -116,6 +91,7 @@ function setUser(next) {
   chat?.reset();
   coach?.reset();
   chores?.reset();
+  window.dispatchEvent(new CustomEvent('stellardo-account', { detail: next ? { name: next.name, request, resession: syncSession } : null }));
   render();
 }
 
@@ -146,7 +122,7 @@ authForm.addEventListener('submit', async event => {
     const result = await request(authMode, Object.fromEntries(new FormData(authForm)));
     authForm.reset();
     setUser(result.user);
-    location.hash = '#carteira';
+    location.hash = '#inicio';
   } catch (error) {
     authFeedback.textContent = errorText(error);
   } finally {
@@ -172,13 +148,14 @@ get('logout-button').addEventListener('click', async event => {
 });
 
 async function loadWallet() {
-  if (!user || location.hash !== '#carteira') return;
+  if (!user || !['#carteira', '#inicio'].includes(location.hash)) return;
   const version = ++loadVersion;
   try {
     const result = await request('wallet');
     if (version !== loadVersion) return;
     wallet = result;
     render();
+    window.dispatchEvent(new CustomEvent('stellardo-wallet', { detail: wallet }));
   } catch (error) {
     if (version !== loadVersion) return;
     if (error.status === 401 || error.status === 409) {
@@ -189,25 +166,6 @@ async function loadWallet() {
     get('wallet-gate-caption').textContent = errorText(error);
   }
 }
-
-function openDemo() {
-  if (!user) {
-    demo = true;
-    wallet = sample();
-    selectedTab = 'entries';
-    render();
-  }
-  location.hash = '#carteira';
-}
-
-get('wallet-demo').addEventListener('click', openDemo);
-get('login-demo').addEventListener('click', openDemo);
-get('wallet-stop-demo').addEventListener('click', () => {
-  setUser(null);
-  const url = new URL(location.href);
-  url.searchParams.delete('demo');
-  history.replaceState(null, '', url);
-});
 
 const headings = {
   entries: ['Extrato do mês', 'Receitas, despesas e transferências registradas no período.'],
@@ -310,15 +268,17 @@ function panelActions() {
 function render() {
   get('wallet-gate').hidden = Boolean(wallet);
   get('wallet-content').hidden = !wallet;
-  get('wallet-stop-demo').hidden = !demo;
+  get('wallet-expense-card').hidden = !wallet;
   get('wallet-gate-caption').textContent = user ? 'Carregando sua carteira…' : 'Entre com sua conta para ver seus registros.';
-  get('wallet-demo').hidden = Boolean(user);
   if (!wallet) {
     get('wallet-results').replaceChildren();
     get('wallet-status').textContent = '';
     return;
   }
-  get('wallet-profile').textContent = demo ? 'Demonstração · registros fictícios desta sessão' : 'Carteira individual · ' + user.name;
+  get('wallet-profile').textContent = 'Carteira individual · ' + user.name;
+  const hasAccount = wallet.accounts.length > 0;
+  get('wallet-expense-caption').textContent = hasAccount ? 'Adicione um gasto à sua Carteira.' : 'Cadastre primeiro a conta ou o dinheiro de onde sai o pagamento.';
+  get('wallet-new-expense').textContent = hasAccount ? 'Registrar despesa' : 'Cadastrar conta';
   const balances = walletBalances(wallet);
   const entries = currentEntries();
   const sum = predicate => entries.filter(predicate).reduce((total, item) => total + item.amount, 0);
@@ -425,6 +385,12 @@ function openEntry() {
   ], fields => ({ type: 'entry', ...fields, amount: cents(fields.amount) }));
 }
 
+get('wallet-new-expense').addEventListener('click', () => {
+  if (!wallet) return;
+  if (wallet.accounts.length) openEntry();
+  else openAccount();
+});
+
 function openCard() {
   form('Novo cartão', 'Cadastre um nome, o limite e o dia em que a fatura vence.', [
     nameField('Nome do cartão'), moneyField('limit', 'Limite total (R$)'),
@@ -479,15 +445,12 @@ function openEntrySettings(entry) {
 }
 
 async function saveAction(action) {
-  if (demo) {
-    wallet = applyWalletAction(wallet, action, Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => pad(byte)).join('-'));
-  } else {
-    const version = ++loadVersion;
-    const result = await request('wallet', action);
-    if (version !== loadVersion) return;
-    wallet = result;
-  }
+  const version = ++loadVersion;
+  const result = await request('wallet', action);
+  if (version !== loadVersion) return;
+  wallet = result;
   render();
+  window.dispatchEvent(new CustomEvent('stellardo-wallet', { detail: wallet }));
   get('wallet-status').textContent = 'Registro salvo.';
 }
 
@@ -522,6 +485,14 @@ walletForm.addEventListener('submit', async event => {
   }
 });
 
+let androidExport;
+window.addEventListener('message', event => {
+  if (event.source === null && event.data === 'stellardo-android-export' && event.ports.length === 1) {
+    androidExport?.close();
+    androidExport = event.ports[0];
+  }
+});
+
 function exportEntries() {
   const cell = value => {
     const text = String(value);
@@ -533,10 +504,15 @@ function exportEntries() {
     item.type === 'transfer' ? accountName(item.account) + ' → ' + accountName(item.target) : accountName(item.account),
     item.category ?? '', (item.amount / 100).toFixed(2).replace('.', ',')]);
   const contents = [headings, ...records].map(record => record.map(cell).join(';')).join('\r\n');
+  const filename = 'stellardo-extrato-' + monthInput.value + '.csv';
+  if (androidExport) {
+    androidExport.postMessage(JSON.stringify({ name: filename, csv: '\uFEFF' + contents }));
+    return;
+  }
   const url = URL.createObjectURL(new Blob(['\uFEFF', contents], { type: 'text/csv;charset=utf-8' }));
   const anchor = element('a');
   anchor.href = url;
-  anchor.download = 'stellardo-extrato-' + monthInput.value + '.csv';
+  anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -558,7 +534,7 @@ async function syncSession() {
 
 window.addEventListener('hashchange', loadWallet);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && ['#carteira', '#educador'].includes(location.hash)) syncSession();
+  if (!document.hidden) syncSession();
 });
 const tools = walletTools({
   get, element, button, request, brl, dayLabel, row, openBudget, openAccount,
@@ -587,3 +563,4 @@ showAuth();
 tools.renderCouple();
 render();
 await syncSession();
+if (user && !location.hash) location.hash = '#inicio';
