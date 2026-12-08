@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { cancelAccountReminders } from './features/reminders';
+import { revokeCouplePush } from './features/couple-push';
 import { callbackUrl, confirmLink, preview, request, supabase } from './supabase';
 
 export function useAccount() {
@@ -84,6 +85,11 @@ export function useAccount() {
   }
 
   async function signOut() {
+    const active = sessionRef.current;
+    if (active && profile) await Promise.race([
+      revokeCouplePush((path, body) => request(path, { ...active, profile }, body), profile.id).catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 1500)),
+    ]);
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) setProblem(error);
     else if (profile) await cancelAccountReminders(profile.id).catch(() => {});

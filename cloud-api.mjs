@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { accessCouple, accessWallet, asCouple, authenticate, cloudAccountInfo, configureAccountStore, ensureAuthProfile, getSession, logout } from './accounts.mjs';
+import { accessCouple, accessWallet, asAccount, asCouple, authenticate, cloudAccountInfo, configureAccountStore, ensureAuthProfile, getSession, logout } from './accounts.mjs';
 import { createRoom, joinRoom, playRoom, readRoom } from './game-rooms.mjs';
 import { financeCoachRequest, financeRequest, openAIReady } from './financial-connections.mjs';
 import { relationshipRequest } from './relationship-chat.mjs';
 import { updateTasks } from './household-tasks.mjs';
 import { liveRecords } from './live-records.mjs';
-import { readCoupleActivity, recordCoupleActivity } from './couple-activity.mjs';
+import { readCoupleActivity, recordCoupleActivity, updateCoupleDevice } from './couple-activity.mjs';
 
 export const appOrigin = 'https://appassets.androidplatform.net';
 const failure = (status, message) => Object.assign(new Error(message), { status });
@@ -54,7 +54,7 @@ function validInitialState(snapshot) {
     && (!snapshot.couples || (Array.isArray(snapshot.couples) && snapshot.couples.every(pair => pair?.members?.length === 2 && pair.members.every(id => ids.has(id)))));
 }
 
-export function createCloudHandler(store, verifyAuth, ai, { publicSignup = false } = {}) {
+export function createCloudHandler(store, verifyAuth, ai, { publicSignup = false, sendCouplePush } = {}) {
   configureAccountStore(store);
 
   async function restrict(key, maximum) {
@@ -152,14 +152,20 @@ export function createCloudHandler(store, verifyAuth, ai, { publicSignup = false
         }
         return json(await accessCouple(token, expected, body));
       }
-      if (path === '/api/records') return json(await asCouple(token, expected, (pair, user, members) => {
-        const previous = body && pair?.records?.[body.kind]?.value;
-        const result = liveRecords(pair, user, members, body);
-        if (body) recordCoupleActivity(pair, user, body.kind, previous ?? [], body.value);
-        return result;
-      }, Boolean(body)));
+      if (path === '/api/records') {
+        const { result, devices } = await asCouple(token, expected, (pair, user, members) => {
+          const previous = body && pair?.records?.[body.kind]?.value;
+          const result = liveRecords(pair, user, members, body);
+          const recipient = body && recordCoupleActivity(pair, user, body.kind, previous ?? [], body.value);
+          return { result, devices: recipient ? members.find(member => member.id === recipient)?.couplePushTokens : undefined };
+        }, Boolean(body));
+        if (devices?.length && sendCouplePush) await sendCouplePush(devices);
+        return json(result);
+      }
       if (path === '/api/notifications') return json(await asCouple(token, expected,
         (pair, user) => readCoupleActivity(pair, user, body), Boolean(body)));
+      if (path === '/api/notifications/device' && body) return json(await asAccount(token, expected,
+        (user, database) => updateCoupleDevice(user, database, body), true));
       if (path === '/api/chores') return json(await asCouple(token, expected, (pair, user, members) => {
         if (body && (!pair || pair.id !== body.pairId)) throw failure(409, 'O vínculo mudou. Reabra a lista de afazeres.');
         if (!pair) return { linked: false };

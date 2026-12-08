@@ -10,7 +10,7 @@ const profiles = [
 ];
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export async function createSimulator() {
+export async function createSimulator({ sendCouplePush } = {}) {
   const state = { accounts: { users: [], sessions: [], cloud: { allowedEmails: profiles.map(profile => profile.email) } }, games: {} };
   const identities = new Map(profiles.map(({ key, name, email }) =>
     [key + '.preview.local', { authId: randomUUID(), displayName: name, email }]));
@@ -37,7 +37,7 @@ export async function createSimulator() {
       return 'Exemplo do simulador. O total de despesas lançadas no período é ' + money.format(total / 100) +
         '. Separem os custos fixos dos gastos variáveis e escolham uma categoria para acompanhar no próximo mês.';
     },
-  });
+  }, { sendCouplePush });
   const profilesByKey = new Map();
   function dispatch(key, path, { method = 'GET', body, authorization } = {}) {
     const headers = new Headers({ 'X-Stellardo-Supabase': 'Bearer ' + key + '.preview.local' });

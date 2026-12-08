@@ -25,6 +25,32 @@ async function verifyAuth(jwt: string) {
   return { authId: user.id, email: user.email.trim().toLowerCase(), displayName: user.user_metadata?.name };
 }
 
+async function sendCouplePush(tokens: string[]) {
+  const expoToken = Deno.env.get("STELLARDO_EXPO_PUSH_ACCESS_TOKEN");
+  try {
+    const response = await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(expoToken && { Authorization: "Bearer " + expoToken }),
+      },
+      body: JSON.stringify(tokens.map(to => ({
+        to, channelId: "avisos-do-casal", ttl: 43200,
+        title: "Stellardo · Avisos do casal",
+        body: "Abra o Stellardo para ver a atualização.",
+      }))),
+      signal: AbortSignal.timeout(4000),
+    });
+    const result = await response.json();
+    if (!response.ok || result.data?.some((ticket: { status?: string }) => ticket.status === "error")) {
+      console.warn("Stellardo: Expo não aceitou todos os avisos.");
+    }
+  } catch {
+    console.warn("Stellardo: envio de aviso indisponível.");
+  }
+}
+
 Deno.serve(createCloudHandler(store, verifyAuth, undefined, {
   publicSignup: Deno.env.get("STELLARDO_PUBLIC_SIGNUP") === "true",
+  sendCouplePush,
 }));

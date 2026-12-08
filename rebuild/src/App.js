@@ -187,7 +187,7 @@ function Workspace() {
           {page === 'household' && <Tabs options={sections} value={section} onChange={setSection} />}
           {page === 'household' && section === 'life' ? <CoupleHub onOpen={show} /> :
             Screen && <Screen api={api} user={profile} open={show} />}
-          {page === 'notifications' && <CoupleAlerts data={notifications} resource={activity} open={show} />}
+          {page === 'notifications' && <CoupleAlerts data={notifications} resource={activity} open={show} api={api} user={profile} />}
           {page === 'account' && <Card style={styles.profileCard}>
             <Label style={styles.section}>{profile.name}</Label><Label>{profile.email}</Label>
             <Button secondary onPress={account.signOut}>Sair</Button>

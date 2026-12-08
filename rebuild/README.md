@@ -22,7 +22,9 @@ Os convites por código ou QR são gerados em Compartilhados depois do cadastro.
 
 Ao gerar um cardápio com o vínculo ativo, o Casal Fit salva ingredientes e quantidades em **Refeições Casal Fit da Semana**. A lista fica acessível aos dois perfis. O botão de atualização manual pode ser usado se a sincronização precisar ser repetida. **Baixar PDF** salva o cardápio e a lista de compras na pasta escolhida.
 
-O sino na barra superior reúne os avisos de novas listas de compras, novos itens e metas do casal criadas ou concluídas. Na central, **Ativar avisos no Android** solicita a permissão para exibir alertas enquanto o Stellardo está aberto. A entrega com o app fechado exige uma integração com o Firebase Cloud Messaging.
+O sino na barra superior reúne os avisos de novas listas de compras, novos itens e metas do casal criadas ou concluídas. Cada pessoa pode usar **Ativar avisos no Android** e conceder a permissão do sistema em seu próprio aparelho. Com Firebase Cloud Messaging configurado, o Android também entrega os avisos com o Stellardo fechado. A notificação na tela bloqueada é genérica e os detalhes ficam na conta do destinatário.
+
+Para compilar com avisos remotos, cadastre `br.com.stellardo.app` no Firebase, coloque a configuração do aplicativo Android em `rebuild/google-services.json` e defina `EXPO_PUBLIC_STELLARDO_REMOTE_ALERTS=true` no ambiente do build. Cadastre a credencial FCM V1 nas credenciais Android do mesmo projeto Expo EAS. A chave privada da conta de serviço fica nas credenciais do Expo. [Configuração de credenciais FCM no Expo](https://docs.expo.dev/push-notifications/fcm-credentials/)
 
 ## Validar antes de publicar
 

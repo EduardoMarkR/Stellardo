@@ -41,6 +41,25 @@ export function recordCoupleActivity(pair, user, kind, previous, current) {
   const byRecipient = (pair.activity ?? []).filter(event => event.recipient === recipient);
   const other = (pair.activity ?? []).filter(event => event.recipient !== recipient);
   pair.activity = [...other, ...[...events.reverse(), ...byRecipient].slice(0, 60)];
+  return recipient;
+}
+
+export function updateCoupleDevice(user, database, { type, token }) {
+  if (!['register', 'unregister'].includes(type) || typeof token !== 'string' ||
+    !/^(?:Expo|Exponent)PushToken\[[\w-]{10,160}\]$/.test(token)) {
+    throw Object.assign(new Error('Dispositivo de notificação inválido.'), { status: 400 });
+  }
+  if (type === 'register') {
+    for (const account of database.users) {
+      if (account.couplePushTokens?.includes(token)) {
+        account.couplePushTokens = account.couplePushTokens.filter(value => value !== token);
+      }
+    }
+    user.couplePushTokens = [token, ...(user.couplePushTokens ?? [])].slice(0, 5);
+  } else if (user.couplePushTokens?.includes(token)) {
+    user.couplePushTokens = user.couplePushTokens.filter(value => value !== token);
+  }
+  return { ok: true };
 }
 
 export function readCoupleActivity(pair, user, action) {

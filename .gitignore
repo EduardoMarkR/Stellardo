@@ -18,3 +18,4 @@ node_modules/
 *.keystore
 *.p12
 /rebuild/credentials.json
+/rebuild/google-services.json

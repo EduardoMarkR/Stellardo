@@ -75,7 +75,8 @@ test('dois perfis compartilham registros e jogos sem escrever no Supabase', asyn
 });
 
 test('Casal Fit publica uma lista compartilhada sem duplicar e conserva compras da mesma semana', async () => {
-  const handle = await createSimulator();
+  const deliveries = [];
+  const handle = await createSimulator({ sendCouplePush: async devices => deliveries.push(devices) });
   const forProfile = profile => async (path, body) => {
     const response = await handle('/preview/' + profile + '/' + path, {
       method: body === undefined ? 'GET' : 'POST',
@@ -116,6 +117,10 @@ test('Casal Fit publica uma lista compartilhada sem duplicar e conserva compras 
   assert.equal(updated[0].items[0].done, false);
   assert.equal(updated.length, 1);
   const current = await second('records');
+  const firstDevice = 'ExpoPushToken[example-first-device]';
+  const secondDevice = 'ExpoPushToken[example-second-device]';
+  await first('notifications/device', { type: 'register', token: firstDevice });
+  await second('notifications/device', { type: 'register', token: secondDevice });
   const id = randomUUID();
   const goal = { id, title: 'Meta do casal de teste', kind: 'steps', scope: 'casal', target: 1, deadline: '', entries: [] };
   const writeGoal = (value, version) => second('records', {
@@ -123,7 +128,13 @@ test('Casal Fit publica uma lista compartilhada sem duplicar e conserva compras 
   });
   await writeGoal([goal], current.records.coupleGoals.version);
   await writeGoal([{ ...goal, entries: [{ person: 'stella', amount: 1 }] }], current.records.coupleGoals.version + 1);
-  assert.deepEqual((await first('notifications')).events.map(event => event.title), ['Meta do casal alcançada', 'Nova meta do casal']);
+  assert.deepEqual(deliveries, [[firstDevice], [firstDevice]]);
+  await first('notifications/device', { type: 'unregister', token: firstDevice });
+  await writeGoal([{ ...goal, id: randomUUID() }], current.records.coupleGoals.version + 2);
+  assert.equal(deliveries.length, 2);
+  assert.deepEqual((await first('notifications')).events.map(event => event.title), [
+    'Nova meta do casal', 'Meta do casal alcançada', 'Nova meta do casal',
+  ]);
   assert.equal((await second('notifications')).events.length, 2);
   await first('couple', { type: 'unlink' });
   assert.equal(await syncFitShopping(first, shopping, start, randomUUID), null);

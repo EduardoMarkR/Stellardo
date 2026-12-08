@@ -24,7 +24,7 @@ O Stellardo é um aplicativo Android em português para organizar a vida a dois.
 | Compartilhados | Vincular duas contas por QR ou código de uso único válido por 24 horas. Consultar os lançamentos que cada pessoa escolheu compartilhar e filtrar receitas e despesas. |
 | Afazeres da casa | Criar tarefas de limpeza, conserto ou rotina, escolher responsável e prazo e acompanhar pendências. As duas contas vinculadas podem concluir ou reabrir tarefas. |
 | Listas de mercado | Criar listas, indicar quantidades e marcar itens comprados. As duas contas vinculadas veem a mesma lista. |
-| Avisos do casal | O sino mostra, para a outra pessoa, novas listas, itens adicionados e metas do casal criadas ou alcançadas. É possível ativar avisos do Android enquanto o Stellardo estiver aberto. A entrega com o app fechado depende da configuração do Firebase Cloud Messaging. |
+| Avisos do casal | O sino mostra, para a outra pessoa, novas listas, itens adicionados e metas do casal criadas ou alcançadas. Cada pessoa pode ativar os avisos no Android pelo sino. Em distribuições com Firebase Cloud Messaging configurado, os avisos também chegam com o app fechado. |
 | Datas especiais | Cadastrar aniversários e outros eventos compartilhados, escolher repetição anual e antecedência. Os lembretes aparecem dentro do app. |
 | Cuidando de nós | Registrar tipo sanguíneo, alergias, medicamentos e contato de emergência. A ficha fica na conta até a pessoa autorizar o compartilhamento com o vínculo ativo. |
 | Conselheiro Amoroso | Conversar em uma sala privada do casal, cada pessoa no próprio celular. Se a OpenAI estiver configurada, a IA pode participar depois que ambos autorizarem e uma pessoa clicar em **Chamar a IA**. |

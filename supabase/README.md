@@ -25,3 +25,7 @@ A revisão da função aceita sessões do Supabase Auth junto com as sessões le
 A chamada de perfil mantém o identificador das contas antigas e exige a senha anterior para confirmar a transferência do acesso. Não reinicialize a tabela de estado durante a atualização da função. Para um projeto de lançamento aberto, `STELLARDO_PUBLIC_SIGNUP=true` permite que qualquer conta confirmada no Supabase Auth tenha um perfil Stellardo. Sem essa configuração, a função mantém a lista de e-mails autorizados do ambiente privado.
 
 Mantenha a confirmação de e-mail habilitada no Supabase e autorize o redirecionamento `stellardo://auth/confirm`. O cadastro do app usa nome, e-mail e senha. O convite em Compartilhados é usado depois para vincular as contas.
+
+## Avisos do casal
+
+A função salva cada aviso junto com a atualização compartilhada. Após gravar, tenta enviar uma notificação pelo serviço de push do Expo aos aparelhos registrados na conta destinatária. A entrega na central do app continua disponível se o push falhar. Caso o projeto Expo exija segurança adicional para push, configure `STELLARDO_EXPO_PUSH_ACCESS_TOKEN` como segredo da função.

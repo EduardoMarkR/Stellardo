@@ -5,9 +5,9 @@ import { Bell, ShoppingBasket, Target } from 'lucide-react-native';
 import { CoupleHero, EmptyCouple, EntryRow, tones } from '../couple-ui';
 import { preview } from '../supabase';
 import { notifications } from './reminders';
+import { coupleChannel as channel, enableCouplePush, hasCouplePush } from './couple-push';
 import { Button, Card, Copy } from './ui';
 
-const channel = 'avisos-do-casal';
 let scheduled = Promise.resolve();
 
 async function enableDeviceAlerts() {
@@ -33,6 +33,7 @@ export function useCoupleAlerts(activity, profile) {
       if (!active || AppState.currentState !== 'active') return;
       const library = await notifications();
       if (!(await library.getPermissionsAsync()).granted) return;
+      if (await hasCouplePush(viewer)) return;
       const key = 'stellardo.alerts.' + viewer;
       const shown = new Set(JSON.parse(await AsyncStorage.getItem(key) || '[]'));
       const incoming = data.events.filter(event => !event.read && !shown.has(event.id));
@@ -52,7 +53,7 @@ export function useCoupleAlerts(activity, profile) {
   return data?.viewer === viewer ? data : null;
 }
 
-export function CoupleAlerts({ data, resource, open }) {
+export function CoupleAlerts({ data, resource, open, api, user }) {
   const [message, setMessage] = useState('');
   const events = data?.events ?? [];
   const unread = events.filter(event => !event.read).length;
@@ -70,8 +71,13 @@ export function CoupleAlerts({ data, resource, open }) {
     {data?.linked && !preview &&
       <Button secondary label="Ativar avisos no Android" onPress={async () => {
         try {
-          setMessage(await enableDeviceAlerts() ? 'Avisos no Android ativados enquanto o Stellardo estiver aberto.' :
-            'Permissão recusada. Os avisos continuam disponíveis aqui no app.');
+          if (!await enableDeviceAlerts()) {
+            setMessage('Permissão recusada. Os avisos continuam disponíveis aqui no app.');
+            return;
+          }
+          const enabled = await enableCouplePush(api, user.id).catch(() => false);
+          setMessage(enabled ? 'Avisos ativados, inclusive com o Stellardo fechado.' :
+            'Avisos no Android ativados enquanto o Stellardo estiver aberto.');
           await resource.refresh();
         } catch {
           setMessage('Você pode ativar os avisos nas configurações de notificações do Android.');
