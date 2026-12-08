@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createCloudHandler } from '../cloud-api.mjs';
 
-test('login sem código para conta nova e vinculação segura de conta anterior', async () => {
+test('login sem código para conta nova e vinculação segura de conta anterior', async t => {
   const owner = 'owner@example.invalid';
   const partner = 'partner@example.invalid';
   const oldPassword = randomBytes(20).toString('hex');
@@ -77,6 +77,40 @@ test('login sem código para conta nova e vinculação segura de conta anterior'
   const guest = await send(route + '/join', { jwt: partnerJwt, body: {} });
   assert.equal(guest.status, 200);
   assert.equal((await send(route, { jwt: ownerJwt, room: game.data.token })).data.phase, 'playing');
+
+  await t.test('Educador usa Groq após autorização e envia somente o resumo agregado', async t => {
+    const oldGroqKey = process.env.GROQ_API_KEY;
+    process.env.GROQ_API_KEY = 'groq-test-only';
+    t.after(() => {
+      if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = oldGroqKey;
+    });
+    let quotaExceeded = false;
+    const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
+      assert.equal(options.headers.Authorization, 'Bearer groq-test-only');
+      const request = JSON.parse(options.body);
+      assert.equal(request.model, 'openai/gpt-oss-20b');
+      const input = JSON.parse(request.messages[1].content);
+      assert.equal(input.resumo.current.expenses, 2250);
+      assert.equal(input.pergunta, 'Como revisar meu orçamento?');
+      assert.doesNotMatch(options.body, /Registro de teste|owner@example\.invalid/);
+      if (quotaExceeded) return new Response(null, { status: 429 });
+      return Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'Revise os gastos da categoria Moradia.' } }] });
+    });
+    const filter = { scope: 'personal', month: '2026-12' };
+    const check = body => send('finance/coach', { jwt: ownerJwt, body: { ...filter, ...body } });
+    const ask = { type: 'ask', question: 'Como revisar meu orçamento?', history: [] };
+    assert.equal((await check({ type: 'summary' })).data.available, true);
+    assert.equal((await check(ask)).status, 400);
+    assert.equal(provider.mock.callCount(), 0);
+    const answer = await check({ ...ask, agreed: true });
+    assert.equal(answer.status, 200);
+    assert.equal(answer.data.reply, 'Revise os gastos da categoria Moradia.');
+    quotaExceeded = true;
+    assert.equal((await check({ ...ask, agreed: true })).status, 502);
+    assert.equal(provider.mock.callCount(), 2);
+  });
 });
 
 test('cadastro aberto opcional mantém os registros separados por casal', async () => {

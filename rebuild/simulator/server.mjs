@@ -68,6 +68,7 @@ export async function createSimulator({ sendCouplePush } = {}) {
 
 async function start() {
   delete process.env.OPENAI_API_KEY;
+  delete process.env.GROQ_API_KEY;
   const handle = await createSimulator();
   const port = Number(process.env.STELLARDO_SIMULATOR_PORT || 8090);
   createServer(async (request, response) => {

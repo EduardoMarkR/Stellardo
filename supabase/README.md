@@ -29,3 +29,9 @@ Mantenha a confirmação de e-mail habilitada no Supabase e autorize o redirecio
 ## Avisos do casal
 
 A função salva cada aviso junto com a atualização compartilhada. Após gravar, tenta enviar uma notificação pelo serviço de push do Expo aos aparelhos registrados na conta destinatária. A entrega na central do app continua disponível se o push falhar. Caso o projeto Expo exija segurança adicional para push, configure `STELLARDO_EXPO_PUSH_ACCESS_TOKEN` como segredo da função.
+
+## Educador Financeiro
+
+O chat do Educador Financeiro usa GPT-OSS 20B no GroqCloud quando `GROQ_API_KEY` está configurado nos segredos da Edge Function. O plano gratuito tem cotas por organização e modelo. Antes de usar dados financeiros reais, habilite **Zero Data Retention** na organização do GroqCloud. O app exige autorização para enviar os totais agregados e a conversa. [Limites de uso](https://console.groq.com/docs/rate-limits) · [Controles de dados](https://console.groq.com/docs/your-data)
+
+Se a chave Groq estiver ausente, o chat usa a integração já existente da OpenAI quando `OPENAI_API_KEY` e `STELLARDO_OPENAI_MODEL` estiverem configurados. Com Groq ativo, uma falha é mostrada ao usuário para que ele possa tentar novamente.
