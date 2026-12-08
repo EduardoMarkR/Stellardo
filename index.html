@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6fc">
+  <title>Stellardo · Início</title>
+  <link rel="icon" href="assets/marca-coracao.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="wallet.css">
+  <script src="app.js" defer></script>
+  <script src="multiplayer.js" defer></script>
+  <script src="wallet.js" type="module"></script>
+  <script src="cooking.js" type="module"></script>
+  <script src="fit.js" type="module"></script>
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="index.html" aria-label="Stellardo, início">
+      <img class="brand-icon" src="assets/marca-coracao.png" alt="">
+      <div><img class="wordmark" src="assets/marca-nome.png" alt="Stellardo"><small>Finanças com propósito</small></div>
+    </a>
+    <nav class="nav" aria-label="Navegação principal">
+      <a class="nav-button current" data-view="inicio" href="#inicio" aria-current="page"><span data-icon="home"></span>Início</a>
+      <a class="nav-button" data-view="carteira" href="#carteira"><span data-icon="wallet"></span>Carteira</a>
+      <a class="nav-button" data-view="casal" href="#casal"><span data-icon="heart"></span>Casal</a>
+      <a class="nav-button" data-view="metas" href="#metas"><span data-icon="target"></span>Metas</a>
+      <a class="nav-button" data-view="compartilhados" href="#compartilhados"><span data-icon="share"></span>Compartilhados</a>
+    </nav>
+    <div class="rail-footer"><div class="avatar" id="rail-profile-avatar" aria-hidden="true">E</div><div><strong id="rail-profile-name">Eduardo</strong><small id="rail-profile-caption">Perfil de demonstração</small></div></div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <span id="workspace-label">Visão geral</span>
+      <div class="workspace-tools">
+        <label class="period" id="period-control"><span data-icon="calendar"></span><select id="period" aria-label="Mês de referência">
+          <option value="dezembro">Dezembro 2026</option><option value="novembro">Novembro 2026</option>
+        </select></label>
+        <a class="account-link" id="account-link" href="#login">Entrar</a>
+      </div>
+    </header>
+    <a class="date-notice" id="upcoming-notice" href="#datas" hidden><span data-icon="calendar"></span><span id="upcoming-notice-text"></span><span data-icon="right"></span></a>
+    <div id="home-view">
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-content">
+        <p class="eyebrow">SEU DINHEIRO. SEUS SONHOS. NOSSA HISTÓRIA.</p>
+        <h1 id="welcome-title">Construindo<br>nosso futuro<span>.</span></h1>
+        <p class="greeting">Oi, Eduardo! Veja como o mês está indo.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true"><img src="assets/marca-coracao.png" alt=""></div>
+    </section>
+    <section aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div><h2 id="overview-title">Resumo do mês</h2><p class="muted">Valores ilustrativos</p></div>
+        <div class="switcher" role="group" aria-label="Visão financeira">
+          <button type="button" data-scope="individual" aria-pressed="true">Individual</button>
+          <button type="button" data-scope="casal" aria-pressed="false">Em casal</button>
+        </div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <article class="stat balance"><div class="stat-label"><span class="icon-tile" data-icon="wallet"></span>Saldo planejado</div><strong id="balance">R$ 710,00</strong></article>
+        <article class="stat income"><div class="stat-label"><span class="icon-tile" data-icon="up"></span><span id="income-label">Receitas</span></div><strong id="income">R$ 3.250,00</strong></article>
+        <article class="stat expenses"><div class="stat-label"><span class="icon-tile" data-icon="down"></span>Despesas planejadas</div><strong id="expenses">R$ 2.540,00</strong></article>
+      </div>
+    </section>
+    <div class="dashboard-grid">
+      <section class="card spending" aria-labelledby="spending-title">
+        <h2 id="spending-title">Para onde vai o dinheiro?</h2>
+        <p class="muted">Despesas planejadas por categoria</p>
+        <div class="breakdown">
+          <div class="ring" id="ring" aria-hidden="true"><div><small>Total</small><strong id="chart-total">R$ 2.540</strong></div></div>
+          <ul id="categories" class="categories"></ul>
+        </div>
+      </section>
+      <section class="card goal" aria-labelledby="goal-title">
+        <div class="card-top"><span class="icon-tile" data-icon="target"></span><span id="goal-scope">Meta individual</span></div>
+        <h2 id="goal-title">Reserva de emergência</h2>
+        <div class="goal-values"><strong id="goal-saved">R$ 420</strong><span id="goal-target">de R$ 1.200</span></div>
+        <progress id="goal-progress" value="35" max="100" aria-label="Progresso da meta"></progress>
+        <div class="goal-bottom"><span class="muted" id="goal-caption">35% da meta alcançada</span><a class="text-button" href="#metas">Ver metas <span data-icon="right"></span></a></div>
+      </section>
+    </div>
+    <section class="card care" aria-labelledby="care-title">
+      <span class="icon-tile" data-icon="care"></span>
+      <div><h2 id="care-title">Cuidando de nós</h2><p class="muted">Alergias, tipo sanguíneo e informações de emergência.</p></div>
+      <a class="text-button" href="#cuidado">Ver ficha <span data-icon="right"></span></a>
+    </section>
+    </div>
+    <div id="couple-view" hidden>
+      <section class="welcome couple-welcome" aria-labelledby="couple-title">
+        <div class="welcome-content">
+          <h1 id="couple-title" tabindex="-1">Nosso lar<span>.</span></h1>
+          <p class="greeting">Contas da casa, divididas do jeito de vocês.</p>
+        </div>
+        <div class="couple-people" id="household-avatars" aria-label="Eduardo e Stella">
+          <span class="person person-eduardo" id="household-avatar-first" aria-hidden="true">E</span><span class="person person-stella" id="household-avatar-second" aria-hidden="true">S</span>
+        </div>
+      </section>
+      <div class="wallet-controls" id="household-period-wrap" hidden>
+        <p class="muted">Despesas sincronizadas entre as contas vinculadas</p>
+        <label class="period wallet-month"><span data-icon="calendar"></span><input type="month" id="household-period" aria-label="Mês das despesas compartilhadas" min="2000-01" max="2099-12" required></label>
+      </div>
+      <section class="couple-summary" aria-label="Resumo das despesas">
+        <article class="card transfer-card">
+          <div class="transfer-top"><span class="icon-tile" data-icon="share"></span><h2>Repasse do mês</h2></div>
+          <div class="transfer-body">
+            <div><p id="transfer-direction" class="muted"></p><strong id="transfer-amount"></strong></div>
+            <button class="text-button transfer-action" id="settle-transfer" type="button">Registrar repasse <span data-icon="right"></span></button>
+          </div>
+          <p class="muted transfer-records" id="transfer-records" hidden></p>
+        </article>
+        <article class="card share-card">
+          <div><p class="muted">Total das despesas</p><strong id="shared-total"></strong></div>
+          <div class="paid-grid">
+            <div><span class="person person-eduardo" id="household-paid-avatar-first" aria-hidden="true">E</span><div><p class="muted" id="paid-first-label">Eduardo pagou</p><strong id="paid-eduardo"></strong></div></div>
+            <div><span class="person person-stella" id="household-paid-avatar-second" aria-hidden="true">S</span><div><p class="muted" id="paid-second-label">Stella pagou</p><strong id="paid-stella"></strong></div></div>
+          </div>
+        </article>
+      </section>
+      <section class="card shared-list" aria-labelledby="shared-title">
+        <div class="shared-heading">
+          <div><h2 id="shared-title">Despesas da casa</h2><p class="muted" id="household-caption">Dados de demonstração · salvos neste navegador</p></div>
+          <button class="primary-button" id="new-expense" type="button"><span data-icon="plus"></span> Nova despesa</button>
+        </div>
+        <ul id="shared-expenses" class="shared-expenses"></ul>
+        <template id="expense-row">
+          <li><button class="expense-row" type="button">
+            <span class="icon-tile expense-icon" aria-hidden="true"><span data-icon="wallet"></span></span>
+            <span class="expense-main"><strong data-expense-name></strong><small data-expense-info></small></span>
+            <strong class="expense-value" data-expense-value></strong><span class="expense-next" data-icon="right"></span>
+          </button></li>
+        </template>
+        <p id="shared-empty" class="muted" hidden>As despesas compartilhadas deste mês aparecerão aqui.</p>
+        <p id="couple-status" class="sr-only" role="status"></p>
+      </section>
+      <section class="card care" aria-labelledby="couple-care-title">
+        <span class="icon-tile" data-icon="care"></span>
+        <div><h2 id="couple-care-title">Cuidando de nós</h2><p class="muted">Informações de emergência que vocês decidirem compartilhar.</p></div>
+        <a class="text-button" href="#cuidado">Ver ficha <span data-icon="right"></span></a>
+      </section>
+      <nav class="couple-links" aria-label="Rotina do casal">
+        <a class="card shortcut" href="#cozinhar"><span class="icon-tile" data-icon="cooking"></span><span><strong>Cozinhar a dois</strong><small>Receitas com o que vocês têm em casa</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#afazeres"><span class="icon-tile" data-icon="clipboard"></span><span><strong>Afazeres da casa</strong><small>Dividam a limpeza, os consertos e a rotina</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#casamenteiro"><span class="icon-tile" data-icon="heart"></span><span><strong>Chat Casamenteiro</strong><small>Um espaço para conversar sobre vocês</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#mercado"><span class="icon-tile" data-icon="basket"></span><span><strong>Listas de mercado</strong><small>Itens, quantidades e o que já foi comprado</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#datas"><span class="icon-tile" data-icon="calendar"></span><span><strong>Datas especiais</strong><small>Lembretes de aniversários e outros momentos</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#jogos"><span class="icon-tile" data-icon="sparkle"></span><span><strong>Jogos a dois</strong><small>Perguntas para conversar e se conhecer</small></span><span data-icon="right"></span></a>
+      </nav>
+    </div>
+    <div id="goals-view" hidden>
+      <section class="welcome goals-welcome" aria-labelledby="goals-title">
+        <div class="welcome-content">
+          <h1 id="goals-title" tabindex="-1">Cada conquista<br>importa<span>.</span></h1>
+          <p class="greeting">Acompanhe seus planos e os sonhos de vocês.</p>
+        </div>
+        <div class="goals-illustration" aria-hidden="true">
+          <span class="goals-orbit"></span><span class="goals-target" data-icon="target"></span><span class="goals-sparkle" data-icon="sparkle"></span>
+        </div>
+      </section>
+      <section class="goals-section" aria-labelledby="goal-list-title">
+        <div class="goal-list-heading">
+          <div><h2 id="goal-list-title">Meus objetivos</h2><p class="muted">Demonstração · dados salvos neste navegador</p></div>
+          <button class="primary-button" id="new-goal" type="button"><span data-icon="plus"></span> Nova meta</button>
+        </div>
+        <div class="switcher goals-switcher" role="group" aria-label="Exibir metas por perfil">
+          <button type="button" data-goal-filter="all" aria-pressed="true">Todas</button>
+          <button type="button" data-goal-filter="individual" aria-pressed="false">Individuais</button>
+          <button type="button" data-goal-filter="casal" aria-pressed="false">Em casal</button>
+        </div>
+        <div id="goal-cards" class="goal-cards"></div>
+        <p id="goals-empty" class="card muted" hidden>Nenhuma meta neste filtro. Use “Nova meta” para criar a primeira.</p>
+        <p id="goals-status" role="status" class="sr-only"></p>
+      </section>
+    </div>
+    <div id="shared-view" hidden>
+      <section class="welcome compact-welcome" aria-labelledby="link-title">
+        <div class="welcome-content"><h1 id="link-title" tabindex="-1">Compartilhados<span>.</span></h1><p class="greeting">Vinculem os perfis de vocês com um convite.</p></div>
+        <div class="couple-people" aria-label="Eduardo e Stella"><span class="person person-eduardo" aria-hidden="true">E</span><span class="person person-stella" aria-hidden="true">S</span></div>
+      </section>
+      <section class="card wallet-gate" id="couple-login">
+        <h2>Entrem com suas contas</h2><p class="muted">Cada pessoa usa seu próprio login para criar ou aceitar o convite.</p>
+        <div><a class="primary-button" href="#login">Ir para o login</a></div>
+      </section>
+      <div class="feature-grid" id="couple-controls" hidden>
+        <section class="card invite-card" aria-labelledby="invite-title">
+          <span class="icon-tile" data-icon="share"></span>
+          <h2 id="invite-title">Convidar para vincular</h2>
+          <p class="muted" id="invite-caption">O código vence em 24 horas e pode ser aceito uma vez.</p>
+          <p id="pair-state" class="pair-state" role="status">Contas ainda sem vínculo.</p>
+          <button class="primary-button" id="make-invite" type="button">Gerar código</button>
+          <a class="text-button" id="open-linked-household" href="#casal" hidden>Ver despesas do casal <span data-icon="right"></span></a>
+          <button class="text-button" id="unlink-couple" type="button" hidden>Desvincular contas</button>
+          <div class="invite-result" id="invite-result" hidden>
+            <output id="invite-code" aria-label="Código do convite"></output>
+            <button class="text-button" id="copy-invite" type="button">Copiar</button>
+          </div>
+        </section>
+        <section class="card invite-card" id="redeem-card" aria-labelledby="redeem-title">
+          <span class="icon-tile" data-icon="check"></span>
+          <h2 id="redeem-title">Recebi um convite</h2>
+          <p class="muted">Digite o código que a outra pessoa gerou no Stellardo.</p>
+          <form id="redeem-invite" class="couple-form">
+            <label>Código do convite<input name="code" maxlength="9" required autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH"></label>
+            <button class="primary-button" type="submit">Aceitar convite</button>
+          </form>
+        </section>
+      </div>
+      <p class="muted feature-feedback" id="invite-feedback" role="status"></p>
+      <section class="card feature-section" id="shared-ledger" hidden>
+        <h2>Lançamentos compartilhados</h2>
+        <p class="muted">Para compartilhar ou retirar acesso, abra um lançamento no seu Extrato.</p>
+        <div id="received-entries"></div>
+        <a class="text-button" href="#carteira">Abrir meu extrato <span data-icon="right"></span></a>
+      </section>
+      <nav class="couple-links" aria-label="Recursos compartilhados">
+        <a class="card shortcut" href="#cozinhar"><span class="icon-tile" data-icon="cooking"></span><span><strong>Cozinhar a dois</strong><small>Escolham uma receita e dividam o preparo</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#afazeres"><span class="icon-tile" data-icon="clipboard"></span><span><strong>Afazeres da casa</strong><small>Acompanhem juntos quem faz o quê</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#casamenteiro"><span class="icon-tile" data-icon="heart"></span><span><strong>Chat Casamenteiro</strong><small>Abram a conversa em seus celulares</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#mercado"><span class="icon-tile" data-icon="basket"></span><span><strong>Listas de mercado</strong><small>Organizem a próxima ida ao mercado</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#datas"><span class="icon-tile" data-icon="calendar"></span><span><strong>Datas especiais</strong><small>Momentos de vocês e lembretes</small></span><span data-icon="right"></span></a>
+        <a class="card shortcut" href="#jogos"><span class="icon-tile" data-icon="sparkle"></span><span><strong>Jogos a dois</strong><small>Duas formas de jogar juntos</small></span><span data-icon="right"></span></a>
+      </nav>
+    </div>
+    <div id="cooking-view" hidden>
+      <section class="welcome compact-welcome cooking-welcome" aria-labelledby="cooking-title">
+        <div class="welcome-content"><h1 id="cooking-title" tabindex="-1">Cozinhar a dois<span>.</span></h1><p class="greeting">Preparem uma receita juntos com o que já têm na cozinha.</p></div>
+        <span class="hero-tile" data-icon="cooking" aria-hidden="true"></span>
+      </section>
+      <a class="card shortcut fit-shortcut" href="#casal-fit"><span class="icon-tile" data-icon="calendar"></span><span><strong>Casal Fit</strong><small>Planejem o cardápio e as compras da semana</small></span><span data-icon="right"></span></a>
+      <div class="cooking-layout">
+        <section class="card feature-section" aria-labelledby="cooking-pantry-title">
+          <h2 id="cooking-pantry-title">O que vocês têm?</h2>
+          <form id="cooking-form" class="couple-form">
+            <label for="cooking-ingredients">Ingredientes</label>
+            <textarea id="cooking-ingredients" rows="5" required maxlength="600" placeholder="Ex.: 4 ovos, 1 tomate, queijo" aria-describedby="cooking-hint"></textarea>
+            <p class="muted" id="cooking-hint">Separe por vírgulas ou quebras de linha. Se algo já estiver cozido, escreva assim, como “arroz cozido”.</p>
+            <label class="cooking-staples"><input id="cooking-staples" type="checkbox"> Tenho sal e azeite ou óleo</label>
+            <div class="cooking-actions"><button type="submit" class="primary-button">Sugerir receita</button><button type="button" class="text-button" id="cooking-example">Usar exemplo</button></div>
+          </form>
+          <p id="cooking-unrecognized" class="muted" hidden></p>
+        </section>
+        <section class="card feature-section" aria-labelledby="cooking-result-title">
+          <h2 id="cooking-result-title" tabindex="-1">Sugestão para dois</h2>
+          <p class="muted" id="cooking-status" role="status">Informe os ingredientes para encontrar uma receita.</p>
+          <div id="cooking-result" hidden>
+            <p id="cooking-meta" class="cooking-meta"></p>
+            <div class="cooking-ingredients-list">
+              <div><h3 id="cooking-used-title">Ingredientes da receita</h3><p class="muted">Confiram se têm as quantidades indicadas.</p><ul id="cooking-used"></ul></div>
+              <div id="cooking-missing-block" hidden><h3>O que falta</h3><ul id="cooking-missing"></ul></div>
+            </div>
+            <h3>Como dividir o preparo</h3>
+            <ol class="cooking-steps" id="cooking-steps"></ol>
+            <div class="cooking-actions"><button type="button" class="text-button" id="cooking-copy">Copiar receita</button><button type="button" class="text-button" id="cooking-next" hidden>Ver outra receita</button></div>
+            <p id="cooking-feedback" class="muted" role="status"></p>
+          </div>
+        </section>
+      </div>
+      <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
+    </div>
+    <div id="fit-view" hidden>
+      <section class="welcome compact-welcome fit-welcome" aria-labelledby="fit-title">
+        <div class="welcome-content"><h1 id="fit-title" tabindex="-1">Casal Fit<span>.</span></h1><p class="greeting">Planejem sete dias de refeições para dois e saibam o que comprar.</p></div>
+        <span class="hero-tile" data-icon="calendar" aria-hidden="true"></span>
+      </section>
+      <section class="card feature-section" aria-labelledby="fit-restrictions-title">
+        <h2 id="fit-restrictions-title">O que fica fora do cardápio</h2>
+        <form id="fit-form" class="couple-form">
+          <div class="fit-restrictions">
+            <label>Alimentos que vocês não comem<textarea id="fit-avoided" rows="2" maxlength="350" placeholder="Ex.: cebola, peixe" aria-describedby="fit-fields-hint fit-issues"></textarea></label>
+            <label>Alergias ou intolerâncias dos dois<textarea id="fit-allergies" rows="2" maxlength="350" placeholder="Ex.: ovos, leite e derivados" aria-describedby="fit-fields-hint fit-allergy-note fit-issues"></textarea></label>
+          </div>
+          <p class="muted" id="fit-fields-hint">Separem por vírgulas. Incluam as restrições dos dois.</p>
+          <p class="muted" id="fit-allergy-note">O filtro verifica os ingredientes listados. Em caso de alergia, confiram os rótulos e o risco de contato cruzado na preparação.</p>
+          <div class="cooking-actions"><button type="submit" class="primary-button">Gerar cardápio semanal</button></div>
+        </form>
+        <p id="fit-issues" class="muted" role="status"></p>
+      </section>
+      <div id="fit-plan" class="fit-layout" hidden>
+        <section class="card feature-section" aria-labelledby="fit-plan-title">
+          <h2 id="fit-plan-title" tabindex="-1">Cardápio da semana</h2>
+          <p id="fit-summary" class="muted"></p>
+          <div id="fit-days" class="fit-days" role="group" aria-label="Escolher dia da semana"></div>
+          <h3 id="fit-day-heading"></h3>
+          <div id="fit-meals" class="fit-meals" aria-labelledby="fit-day-heading"></div>
+        </section>
+        <section class="card feature-section" aria-labelledby="fit-list-title">
+          <h2 id="fit-list-title">Lista de compras</h2>
+          <p class="muted">Quantidades para duas pessoas, somadas para a semana. Marquem o que já têm.</p>
+          <div id="fit-shopping"></div>
+          <button type="button" class="text-button" id="fit-copy">Copiar itens que faltam</button>
+          <p id="fit-copy-status" class="muted" role="status"></p>
+        </section>
+      </div>
+      <a class="text-button feature-back" href="#cozinhar">Voltar para Cozinhar a dois</a>
+    </div>
+    <div id="chores-view" hidden>
+      <section class="welcome compact-welcome chores-welcome" aria-labelledby="chores-title">
+        <div class="welcome-content"><h1 id="chores-title" tabindex="-1">Afazeres da casa<span>.</span></h1><p class="greeting">Dividam a limpeza, os consertos e as tarefas do dia a dia.</p></div>
+        <span class="hero-tile" data-icon="clipboard" aria-hidden="true"></span>
+      </section>
+      <div class="chores-layout">
+        <section class="card feature-section" aria-labelledby="chores-list-title">
+          <div class="chores-heading"><h2 id="chores-list-title">Lista de tarefas</h2><button class="primary-button" id="chores-add" type="button" hidden><span data-icon="plus"></span> Nova tarefa</button></div>
+          <p class="muted" id="chores-status" role="status">A lista compartilhada está disponível na prévia atualizada do Stellardo.</p>
+          <div class="chores-heading" id="chores-gate" hidden><a class="primary-button" id="chores-next"></a><button class="text-button" id="chores-demo" type="button">Ver demonstração</button></div>
+          <div id="chores-board" hidden>
+            <div class="switcher chores-filters" role="group" aria-label="Filtrar tarefas">
+              <button type="button" data-chores-filter="all" aria-pressed="true">Todas</button>
+              <button type="button" data-chores-filter="mine" aria-pressed="false">Minhas</button>
+              <button type="button" data-chores-filter="open" aria-pressed="false">Sem responsável</button>
+            </div>
+            <div class="chores-section"><h3>Pendentes</h3><p class="muted" id="chores-empty">Nenhuma tarefa pendente neste filtro.</p><ul id="chores-pending" class="chores-list"></ul></div>
+            <div class="chores-section" id="chores-completed-section" hidden><h3>Concluídas</h3><ul id="chores-completed" class="chores-list"></ul></div>
+          </div>
+          <p class="muted" id="chores-feedback" role="status"></p>
+        </section>
+        <section class="card feature-section chores-workload" aria-labelledby="chores-workload-title">
+          <h2 id="chores-workload-title">Divisão das pendências</h2>
+          <dl id="chores-workload" class="chores-counts"></dl>
+          <p id="chores-workload-empty" class="muted">As tarefas pendentes aparecem aqui por responsável.</p>
+        </section>
+      </div>
+      <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
+    </div>
+    <div id="relationship-view" hidden>
+      <section class="welcome compact-welcome relationship-welcome" aria-labelledby="relationship-title">
+        <div class="welcome-content"><h1 id="relationship-title" tabindex="-1">Chat Casamenteiro<span>.</span></h1><p class="greeting">Conversem sobre o que está bom e o que querem construir juntos.</p></div>
+        <span class="hero-tile" data-icon="heart" aria-hidden="true"></span>
+      </section>
+      <div class="relationship-layout">
+        <section class="card feature-section relationship-room" aria-labelledby="relationship-room-title">
+          <h2 id="relationship-room-title">Conversa a dois</h2>
+          <p id="relationship-status" class="muted" role="status"></p>
+          <a id="relationship-next" class="text-button" hidden></a>
+          <div id="relationship-conversation" hidden>
+            <p id="relationship-empty" class="muted">A sala está pronta. Que tal começar com algo bom desta semana?</p>
+            <ol id="relationship-messages" class="relationship-messages" role="log" aria-label="Mensagens recentes da conversa" tabindex="0"></ol>
+            <form id="relationship-form" class="relationship-form">
+              <label for="relationship-text">Sua mensagem</label>
+              <textarea id="relationship-text" rows="3" maxlength="1000" required></textarea>
+              <button class="primary-button" type="submit">Enviar mensagem</button>
+            </form>
+          </div>
+          <p id="relationship-feedback" class="muted" role="status"></p>
+        </section>
+        <aside class="relationship-sidebar">
+          <section class="card feature-section" aria-labelledby="relationship-ai-title">
+            <h2 id="relationship-ai-title">IA Casamenteira</h2>
+            <p class="muted">Pode ajudar a formular perguntas e propor próximos passos para os dois.</p>
+            <p id="relationship-ai-status" class="muted"></p>
+            <div id="relationship-ai-controls" hidden>
+              <p id="relationship-consent-description" class="muted">Ao chamar a IA, até 12 mensagens recentes da sala serão enviadas à OpenAI para gerar uma resposta visível aos dois.</p>
+              <button id="relationship-consent" class="text-button" type="button" aria-describedby="relationship-consent-description">Permitir respostas da IA</button>
+              <button id="relationship-ask" class="primary-button" type="button">Chamar a IA</button>
+            </div>
+          </section>
+          <section class="card feature-section" aria-labelledby="relationship-topics">
+            <h2 id="relationship-topics">Para puxar assunto</h2>
+            <div class="relationship-topics">
+              <button class="text-button" type="button" data-relationship-topic>Qual momento desta semana você gostaria de repetir?</button>
+              <button class="text-button" type="button" data-relationship-topic>Que pequena mudança deixaria nossa rotina mais leve?</button>
+              <button class="text-button" type="button" data-relationship-topic>O que você gostaria que a gente celebrasse mais?</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
+    </div>
+    <div id="dates-view" hidden>
+      <section class="welcome compact-welcome" aria-labelledby="dates-title">
+        <div class="welcome-content"><h1 id="dates-title" tabindex="-1">Datas especiais<span>.</span></h1><p class="greeting">Lembrem dos dias que fazem parte da história de vocês.</p></div>
+        <span class="hero-tile" data-icon="calendar" aria-hidden="true"></span>
+      </section>
+      <section class="card feature-section" aria-labelledby="dates-list-title">
+        <div class="shared-heading">
+          <div><h2 id="dates-list-title">Próximas datas</h2><p class="muted">Os lembretes aparecem aqui quando estiverem próximos.</p></div>
+          <button class="primary-button" id="new-date" type="button"><span data-icon="plus"></span> Nova data</button>
+        </div>
+        <ul class="date-list" id="date-list"></ul>
+        <p id="dates-empty" class="muted" hidden>Cadastrem a primeira data de vocês.</p>
+        <p id="dates-status" class="sr-only" role="status"></p>
+      </section>
+      <a class="text-button feature-back" href="#compartilhados">Voltar à área compartilhada</a>
+    </div>
+    <div id="games-view" hidden>
+      <section class="welcome compact-welcome games-welcome" aria-labelledby="games-title">
+        <div class="welcome-content"><h1 id="games-title" tabindex="-1">Jogos a dois<span>.</span></h1><p class="greeting">Um celular para cada pessoa. Um código para jogar juntos.</p></div>
+        <span class="hero-tile" data-icon="sparkle" aria-hidden="true"></span>
+      </section>
+      <section class="card game-lobby" aria-labelledby="game-lobby-title">
+        <div><h2 id="game-lobby-title">Já tem um código?</h2><p class="muted">Entre na sala aberta no outro celular.</p></div>
+        <div class="game-lobby-actions"><button class="text-button" id="resume-game" type="button" hidden>Retomar sala</button><button class="primary-button" id="join-game" type="button">Entrar com código</button></div>
+      </section>
+      <div class="feature-grid games-grid">
+        <section class="card game-card matching" aria-labelledby="matching-title">
+          <span class="icon-tile" data-icon="heart"></span><h2 id="matching-title">Na mesma página</h2>
+          <p class="muted">Vocês respondem à mesma pergunta em segredo. Depois, descubram onde as escolhas coincidem.</p>
+          <button class="primary-button" data-game="match" type="button">Começar partida</button>
+        </section>
+        <section class="card game-card talk" aria-labelledby="talk-title">
+          <span class="icon-tile" data-icon="sparkle"></span><h2 id="talk-title">Papo a dois</h2>
+          <p class="muted">Tirem cartas com lembranças, planos e perguntas que rendem conversa. Vale passar a vez.</p>
+          <button class="primary-button" data-game="talk" type="button">Puxar uma carta</button>
+        </section>
+        <section class="card game-card clues" aria-labelledby="clues-title">
+          <span class="icon-tile" data-icon="clue"></span><h2 id="clues-title">Passa a pista</h2>
+          <p class="muted">Um recebe a palavra secreta e envia até três pistas. O outro tenta adivinhar pelo próprio celular.</p>
+          <button class="primary-button" data-game="clues" type="button">Começar desafio</button>
+        </section>
+        <section class="card game-card quick" aria-labelledby="quick-title">
+          <span class="icon-tile" data-icon="clock"></span><h2 id="quick-title">Pingue-pongue</h2>
+          <p class="muted">Alternem respostas de uma categoria em 30 segundos. Cada resposta inédita soma um ponto.</p>
+          <button class="primary-button" data-game="quick" type="button">Jogar contra o relógio</button>
+        </section>
+        <section class="card game-card vote" aria-labelledby="vote-title">
+          <span class="icon-tile" data-icon="vote"></span><h2 id="vote-title">Encontro por voto</h2>
+          <p class="muted">Cada um ordena três ideias em segredo. A soma dos votos revela o plano favorito de vocês.</p>
+          <button class="primary-button" data-game="vote" type="button">Escolher um encontro</button>
+        </section>
+      </div>
+      <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
+    </div>
+    <div id="market-view" hidden>
+      <section class="welcome compact-welcome market-welcome" aria-labelledby="market-title">
+        <div class="welcome-content"><h1 id="market-title" tabindex="-1">Listas de mercado<span>.</span></h1><p class="greeting">Organizem as compras da casa em listas que vocês podem reutilizar.</p></div>
+        <span class="hero-tile" data-icon="basket" aria-hidden="true"></span>
+      </section>
+      <section class="card market-card" aria-labelledby="market-list-title">
+        <div class="market-toolbar">
+          <label class="market-picker">Lista atual<select id="market-list-picker"></select></label>
+          <button class="text-button" id="rename-market-list" type="button">Renomear</button>
+          <button class="primary-button" id="new-market-list" type="button"><span data-icon="plus"></span> Nova lista</button>
+        </div>
+        <div class="market-heading">
+          <div><h2 id="market-list-title"></h2><p class="muted" id="market-count"></p></div>
+          <button class="text-button" id="uncheck-market-items" type="button" hidden>Desmarcar comprados</button>
+        </div>
+        <form id="market-item-form" class="market-add">
+          <label>Item<input name="name" maxlength="60" required placeholder="Ex.: leite"></label>
+          <label>Quantidade<input name="quantity" maxlength="24" placeholder="Ex.: 2 litros"></label>
+          <button class="primary-button" type="submit"><span data-icon="plus"></span> Adicionar</button>
+        </form>
+        <div class="switcher market-switcher" role="group" aria-label="Filtrar itens">
+          <button type="button" data-market-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" data-market-filter="pending" aria-pressed="false">Pendentes</button>
+          <button type="button" data-market-filter="done" aria-pressed="false">Comprados</button>
+        </div>
+        <ul id="market-items" class="market-items"></ul>
+        <p id="market-empty" class="muted" hidden></p>
+        <div id="market-removal" class="market-removal" hidden><span id="market-removal-text"></span><button type="button" id="undo-market-removal" class="text-button">Desfazer</button></div>
+        <p id="market-status" class="sr-only" role="status"></p>
+        <p class="muted market-footnote">Prévia · alterações salvas neste navegador</p>
+      </section>
+      <a class="text-button feature-back" href="#casal">Voltar para Casal</a>
+    </div>
+    <div id="care-view" hidden>
+      <section class="welcome compact-welcome care-welcome" aria-labelledby="emergency-title">
+        <div class="welcome-content"><h1 id="emergency-title" tabindex="-1">Cuidando de nós<span>.</span></h1><p class="greeting">Amar também é cuidar.</p></div>
+        <span class="hero-tile" data-icon="care" aria-hidden="true"></span>
+      </section>
+      <div class="feature-grid">
+        <section class="card invite-card" aria-labelledby="my-emergency">
+          <div class="transfer-top"><span class="person person-eduardo" aria-hidden="true">E</span><h2 id="my-emergency">Minha ficha</h2></div>
+          <p class="muted">Informações de emergência do Eduardo. Use dados fictícios nesta prévia.</p>
+          <dl class="care-data">
+            <div><dt>Tipo sanguíneo</dt><dd id="care-blood">A preencher</dd></div>
+            <div><dt>Alergias</dt><dd id="care-allergies">A preencher</dd></div>
+            <div><dt>Medicamentos em uso</dt><dd id="care-medication">A preencher</dd></div>
+            <div><dt>Contato de emergência</dt><dd id="care-contact">A preencher</dd></div>
+          </dl>
+          <button class="primary-button" id="edit-care" type="button">Editar ficha</button>
+        </section>
+        <section class="card invite-card" aria-labelledby="partner-emergency">
+          <div class="transfer-top"><span class="person person-stella" aria-hidden="true">S</span><h2 id="partner-emergency">Ficha da Stella</h2></div>
+          <p class="muted">Cada pessoa preenche a própria ficha e decide se quer compartilhá-la.</p>
+          <p class="pair-state">Aguardando autorização da Stella</p>
+          <label class="care-permission"><input id="care-share" type="checkbox"> Simular autorização da minha ficha</label>
+          <p class="muted feature-feedback" id="care-state" role="status">Sua ficha começa privada. Os dados desta prévia ficam nesta página até ela ser recarregada.</p>
+        </section>
+      </div>
+    </div>
+    <div id="wallet-view" hidden>
+      <section class="welcome compact-welcome wallet-welcome" aria-labelledby="wallet-title">
+        <div class="welcome-content"><h1 id="wallet-title" tabindex="-1">Minha carteira<span>.</span></h1><p class="greeting">Contas, lançamentos e vencimentos no seu espaço individual.</p></div>
+        <span class="hero-tile" data-icon="wallet" aria-hidden="true"></span>
+      </section>
+      <a class="card shortcut coach-link" href="#educador"><span class="icon-tile" data-icon="sparkle"></span><span><strong>Educador financeiro</strong><small>Entenda seus gastos e explore ajustes no orçamento</small></span><span data-icon="right"></span></a>
+      <section class="card wallet-gate" id="wallet-gate" aria-labelledby="wallet-gate-title">
+        <h2 id="wallet-gate-title">Acesse sua carteira</h2>
+        <p class="muted" id="wallet-gate-caption">Entre com sua conta para ver seus registros.</p>
+        <div><a class="primary-button" href="#login">Entrar na minha conta</a><button class="text-button" id="wallet-demo" type="button">Ver demonstração</button></div>
+      </section>
+      <div id="wallet-content" hidden>
+        <div class="wallet-controls">
+          <p class="muted" id="wallet-profile">Demonstração</p>
+          <label class="period wallet-month"><span data-icon="calendar"></span><input type="month" id="wallet-month" aria-label="Período da carteira" min="2000-01" max="2099-12" required></label>
+        </div>
+        <section class="stats wallet-stats" aria-label="Resumo da carteira">
+          <article class="stat balance"><div class="stat-label"><span class="icon-tile" data-icon="wallet"></span>Saldo registrado</div><strong id="wallet-balance">R$ 0,00</strong></article>
+          <article class="stat income"><div class="stat-label"><span class="icon-tile" data-icon="up"></span>Receitas do mês</div><strong id="wallet-income">R$ 0,00</strong></article>
+          <article class="stat expenses"><div class="stat-label"><span class="icon-tile" data-icon="down"></span>Despesas do mês</div><strong id="wallet-expenses">R$ 0,00</strong></article>
+        </section>
+        <section class="card wallet-panel" aria-labelledby="wallet-panel-title">
+          <div class="wallet-panel-bar">
+            <div class="switcher wallet-tabs" role="group" aria-label="Seção da carteira">
+              <button type="button" aria-pressed="true" data-wallet-tab="entries">Extrato</button>
+              <button type="button" aria-pressed="false" data-wallet-tab="accounts">Contas</button>
+              <button type="button" aria-pressed="false" data-wallet-tab="cards">Cartões</button>
+              <button type="button" aria-pressed="false" data-wallet-tab="due">Vencimentos</button>
+              <button type="button" aria-pressed="false" data-wallet-tab="budget">Orçamento</button>
+              <button type="button" aria-pressed="false" data-wallet-tab="bank">Open Finance</button>
+            </div>
+            <button type="button" class="text-button" id="wallet-stop-demo" hidden>Sair da demonstração</button>
+          </div>
+          <div class="wallet-panel-heading">
+            <div><h2 id="wallet-panel-title">Extrato</h2><p id="wallet-panel-caption" class="muted"></p></div>
+            <div class="wallet-actions" id="wallet-actions"></div>
+          </div>
+          <div id="wallet-results"></div>
+          <p id="wallet-status" role="status" class="muted"></p>
+        </section>
+      </div>
+    </div>
+    <div id="coach-view" hidden>
+      <section class="welcome compact-welcome wallet-welcome" aria-labelledby="coach-title">
+        <div class="welcome-content"><h1 id="coach-title" tabindex="-1">Educador financeiro<span>.</span></h1><p class="greeting">Entenda para onde foi o dinheiro e planeje o próximo mês.</p></div>
+        <span class="hero-tile" data-icon="sparkle" aria-hidden="true"></span>
+      </section>
+      <div class="relationship-layout coach-layout">
+        <section class="card feature-section relationship-room" aria-labelledby="coach-conversation-title">
+          <h2 id="coach-conversation-title">Conversa</h2>
+          <p id="coach-status" class="muted" role="status">O chat está disponível na prévia atualizada do Stellardo.</p>
+          <div class="coach-actions" id="coach-gate" hidden>
+            <a class="primary-button" href="#login">Entrar</a>
+            <button type="button" class="text-button" id="coach-demo">Ver exemplo</button>
+          </div>
+          <ol id="coach-messages" class="relationship-messages" role="log" aria-label="Mensagens do Educador financeiro" tabindex="0"></ol>
+          <form id="coach-form" class="relationship-form" hidden>
+            <label for="coach-question">Sua pergunta</label>
+            <textarea id="coach-question" rows="3" maxlength="800" required placeholder="Ex.: o que posso ajustar no próximo mês?"></textarea>
+            <label class="coach-consent"><input id="coach-consent" type="checkbox" required> <span>Autorizo enviar à OpenAI a pergunta, até 6 mensagens anteriores e os totais do resumo, incluindo limites por categoria da Minha Carteira. Evite incluir dados de identificação.</span></label>
+            <div class="coach-actions"><button type="button" class="text-button" id="coach-clear">Limpar conversa</button><button type="submit" class="primary-button">Perguntar</button></div>
+          </form>
+          <p id="coach-feedback" class="muted" role="status"></p>
+        </section>
+        <aside class="relationship-sidebar">
+          <section class="card feature-section" aria-labelledby="coach-data-title">
+            <h2 id="coach-data-title">Resumo usado na conversa</h2>
+            <div id="coach-selectors" class="coach-selectors" hidden>
+              <label>Mês <input type="month" id="coach-month" min="2000-01" max="2099-12" required></label>
+              <label>Registros <select id="coach-scope"><option value="personal">Minha carteira</option><option value="house">Despesas da casa</option></select></label>
+            </div>
+            <p id="coach-source" class="muted"></p>
+            <dl id="coach-totals" class="coach-totals" hidden></dl>
+          </section>
+          <section class="card feature-section" aria-labelledby="coach-topics-title">
+            <h2 id="coach-topics-title">O que posso perguntar?</h2>
+            <div class="relationship-topics">
+              <button class="text-button" type="button" data-coach-topic="compare" disabled>Como meus gastos mudaram em relação ao mês anterior?</button>
+              <button class="text-button" type="button" data-coach-topic="save" disabled>Como posso economizar R$ 150 no próximo mês?</button>
+              <button class="text-button" type="button" data-coach-topic="budget" disabled>Como definir limites para minhas categorias?</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <a class="text-button feature-back" href="#carteira">Voltar para Carteira</a>
+    </div>
+    <div id="login-view" hidden>
+      <div class="auth-layout">
+        <aside class="auth-brand" aria-label="Stellardo">
+          <a class="text-button auth-back" href="#inicio">← Voltar ao início</a>
+          <img src="assets/marca-coracao.png" alt="" class="auth-heart">
+          <img src="assets/marca-nome.png" alt="Stellardo" class="auth-wordmark">
+          <p>Seu dinheiro. Seus sonhos.<br>Nossa história.</p>
+        </aside>
+        <div class="auth-panel">
+          <section class="auth-box" aria-labelledby="login-title">
+            <h1 id="login-title" tabindex="-1">Sua vida financeira começa aqui.</h1>
+            <p class="muted" id="login-caption">Acesse sua conta individual do Stellardo.</p>
+            <div class="switcher auth-switcher" id="login-switch" role="group" aria-label="Escolher ação da conta">
+              <button type="button" data-auth-mode="login" aria-pressed="true">Entrar</button>
+              <button type="button" data-auth-mode="signup" aria-pressed="false">Criar conta</button>
+            </div>
+            <form class="couple-form" id="login-form">
+              <label id="login-name-label" hidden>Seu nome<input name="name" maxlength="50" autocomplete="name" disabled></label>
+              <label>E-mail<input name="email" type="email" maxlength="150" autocomplete="username" required placeholder="voce@example.com"></label>
+              <label>Senha<input name="password" type="password" minlength="8" maxlength="120" autocomplete="current-password" required></label>
+              <button class="primary-button" type="submit" id="login-submit">Entrar</button>
+            </form>
+            <div id="account-session" hidden>
+              <p id="account-email" class="muted"></p>
+              <a class="primary-button" href="#carteira">Abrir minha carteira</a>
+              <button class="text-button" id="logout-button" type="button">Sair da conta</button>
+            </div>
+            <p id="login-feedback" class="form-feedback" role="status"></p>
+            <button class="text-button" id="login-demo" type="button">Explorar carteira de exemplo <span data-icon="right"></span></button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <dialog id="wallet-dialog" aria-labelledby="wallet-dialog-title">
+    <button class="close-button" data-close="wallet-dialog" type="button" aria-label="Fechar formulário"><span data-icon="close"></span></button>
+    <h2 id="wallet-dialog-title"></h2>
+    <p id="wallet-dialog-caption" class="muted"></p>
+    <form id="wallet-form" class="couple-form">
+      <div class="wallet-fields" id="wallet-fields"></div>
+      <p id="wallet-feedback" class="form-feedback" role="status"></p>
+      <button class="primary-button" type="submit" id="wallet-save">Salvar</button>
+    </form>
+  </dialog>
+  <dialog id="couple-unlink-dialog" aria-labelledby="couple-unlink-title">
+    <button class="close-button" data-close="couple-unlink-dialog" type="button" aria-label="Fechar"><span data-icon="close"></span></button>
+    <h2 id="couple-unlink-title">Desvincular contas?</h2>
+    <p class="muted">Isso retira o acesso aos lançamentos compartilhados e encerra o Chat Casamenteiro, apagando suas mensagens. As despesas e os afazeres da casa voltam se as mesmas contas forem vinculadas novamente.</p>
+    <div class="wallet-actions"><button class="primary-button" id="confirm-unlink" type="button">Confirmar desvínculo</button><button class="text-button" data-close="couple-unlink-dialog" type="button">Cancelar</button></div>
+  </dialog>
+  <dialog id="statement-dialog" aria-labelledby="statement-title">
+    <button class="close-button" data-close="statement-dialog" type="button" aria-label="Fechar importação"><span data-icon="close"></span></button>
+    <h2 id="statement-title">Importar extrato</h2>
+    <p class="muted" id="statement-caption">Escolha o arquivo para revisar os lançamentos antes de salvar.</p>
+    <form id="statement-form" class="couple-form">
+      <label>Conta de destino<select name="account" required></select></label>
+      <label id="statement-file-label">Arquivo CSV, OFX ou QFX<input name="file" type="file" accept=".csv,.ofx,.qfx"></label>
+      <div id="statement-review" class="statement-review"></div>
+      <p class="form-feedback muted" id="statement-feedback" role="status"></p>
+      <button type="submit" class="primary-button" id="confirm-statement" disabled>Importar selecionados</button>
+    </form>
+  </dialog>
+  <dialog id="insights-dialog" aria-labelledby="insights-title">
+    <button class="close-button" data-close="insights-dialog" type="button" aria-label="Fechar análise"><span data-icon="close"></span></button>
+    <h2 id="insights-title">Análise por IA</h2>
+    <p class="muted">Ao confirmar, os totais do mês por categoria e os limites do orçamento são enviados à OpenAI.</p>
+    <ul id="insights-notes" class="insights-notes"></ul>
+    <p class="form-feedback muted" id="insights-feedback" role="status"></p>
+    <button type="button" class="primary-button" id="run-insights">Enviar totais e gerar análise</button>
+  </dialog>
+  <dialog id="bank-statement-dialog" aria-labelledby="bank-statement-title">
+    <button class="close-button" data-close="bank-statement-dialog" type="button" aria-label="Fechar extrato bancário"><span data-icon="close"></span></button>
+    <h2 id="bank-statement-title">Buscar extrato bancário</h2>
+    <p class="muted">Escolha até 31 dias. Você revisa os lançamentos antes de salvar.</p>
+    <form id="bank-statement-form" class="couple-form">
+      <label>Conta bancária<select name="account" required></select></label>
+      <div class="form-row"><label>De<input name="start" type="date" required></label><label>Até<input name="end" type="date" required></label></div>
+      <p class="form-feedback muted" id="bank-statement-feedback" role="status"></p>
+      <button class="primary-button" type="submit">Buscar lançamentos</button>
+    </form>
+  </dialog>
+  <dialog id="bank-disconnect-dialog" aria-labelledby="bank-disconnect-title">
+    <button class="close-button" data-close="bank-disconnect-dialog" type="button" aria-label="Fechar"><span data-icon="close"></span></button>
+    <h2 id="bank-disconnect-title">Revogar conexão bancária?</h2>
+    <p class="muted">Novas consultas deixam de ficar disponíveis. Os lançamentos já importados continuam no seu extrato.</p>
+    <p class="form-feedback muted" id="bank-disconnect-feedback" role="status"></p>
+    <div class="wallet-actions"><button class="primary-button" id="confirm-bank-disconnect" type="button">Revogar acesso</button><button type="button" class="text-button" data-close="bank-disconnect-dialog">Cancelar</button></div>
+  </dialog>
+  <template id="goal-card">
+    <article class="card objective">
+      <div class="objective-top">
+        <span class="icon-tile objective-icon" aria-hidden="true"><span data-icon="target"></span></span>
+        <span class="objective-scope" data-goal-scope></span>
+      </div>
+      <h3 data-goal-name></h3>
+      <p class="muted" data-goal-date></p>
+      <div class="objective-values"><strong data-goal-current></strong><span data-goal-target></span></div>
+      <div class="objective-progress"><progress max="100" data-goal-progress></progress><span data-goal-percent></span></div>
+      <div class="objective-people" data-goal-people hidden>
+        <span><span class="person person-eduardo" aria-hidden="true">E</span><span data-goal-eduardo></span></span>
+        <span><span class="person person-stella" aria-hidden="true">S</span><span data-goal-stella></span></span>
+      </div>
+      <div class="objective-actions">
+        <button type="button" class="text-button" data-goal-edit>Editar</button>
+        <button type="button" class="text-button progress-action" data-goal-record></button>
+        <span class="goal-complete" data-goal-complete hidden><span data-icon="check"></span> Concluída</span>
+      </div>
+    </article>
+  </template>
+  <dialog id="expense-dialog" aria-labelledby="expense-title">
+    <button class="close-button" id="close-expense" type="button" aria-label="Fechar despesa"><span data-icon="close"></span></button>
+    <h2 id="expense-title">Nova despesa</h2>
+    <p class="muted" id="expense-period"></p>
+    <form id="expense-form" class="couple-form">
+      <label>Descrição<input name="description" required maxlength="60" placeholder="Ex.: supermercado"></label>
+      <div class="form-row">
+        <label>Valor (R$)<input name="amount" required inputmode="decimal" maxlength="15" placeholder="0,00" aria-describedby="expense-feedback"></label>
+        <label>Quem pagou?<select name="payer"><option value="eduardo">Eduardo</option><option value="stella">Stella</option></select></label>
+      </div>
+      <label>Divisão<select name="split"><option value="equal">Igual · 50% para cada</option><option value="custom">Percentual personalizado</option></select></label>
+      <div id="custom-split" class="form-row" hidden>
+        <label><span id="first-share-label">Eduardo (%)</span><input name="share" id="eduardo-share" type="number" min="0" max="100" step="1" value="50" disabled required></label>
+        <div class="remaining-share"><span id="second-share-label">Stella (%)</span><output id="stella-share" for="eduardo-share">50%</output></div>
+      </div>
+      <p id="expense-feedback" class="form-feedback muted" aria-live="polite"></p>
+      <button class="primary-button" type="submit">Salvar despesa</button>
+    </form>
+  </dialog>
+  <dialog id="transfer-dialog" aria-labelledby="transfer-title">
+    <button class="close-button" id="close-transfer" type="button" aria-label="Fechar repasse"><span data-icon="close"></span></button>
+    <h2 id="transfer-title">Registrar repasse</h2>
+    <p class="muted" id="transfer-confirmation"></p>
+    <form id="transfer-form" class="couple-form">
+      <label>Valor já repassado (R$)<input name="amount" required inputmode="decimal" maxlength="15" aria-describedby="transfer-feedback"></label>
+      <p id="transfer-feedback" class="form-feedback muted" aria-live="polite"></p>
+      <button class="primary-button" type="submit">Salvar repasse</button>
+    </form>
+  </dialog>
+  <dialog id="goal-dialog" aria-labelledby="goal-form-title">
+    <button class="close-button" id="close-goal" type="button" aria-label="Fechar meta"><span data-icon="close"></span></button>
+    <h2 id="goal-form-title">Nova meta</h2>
+    <form id="goal-form" class="couple-form">
+      <label>Nome da meta<input name="title" required maxlength="65" placeholder="Ex.: mobiliar nossa casa"></label>
+      <div class="form-row">
+        <label>Perfil<select name="scope"><option value="individual">Individual</option><option value="casal">Em casal</option></select></label>
+        <label>Como acompanhar?<select name="kind"><option value="money">Valor guardado</option><option value="steps">Etapas concluídas</option></select></label>
+      </div>
+      <label><span id="goal-amount-label">Valor da meta (R$)</span><input name="target" required inputmode="decimal" maxlength="15" aria-describedby="goal-form-feedback"></label>
+      <label>Prazo (opcional)<input type="date" name="deadline" max="2100-12-31"></label>
+      <p id="goal-form-feedback" class="form-feedback muted" aria-live="polite"></p>
+      <button class="primary-button" type="submit">Salvar meta</button>
+    </form>
+  </dialog>
+  <dialog id="goal-progress-dialog" aria-labelledby="goal-progress-title">
+    <button class="close-button" id="close-goal-progress" type="button" aria-label="Fechar progresso"><span data-icon="close"></span></button>
+    <h2 id="goal-progress-title">Registrar contribuição</h2>
+    <p class="muted" id="goal-progress-context"></p>
+    <form id="goal-progress-form" class="couple-form">
+      <label><span id="goal-progress-amount-label">Valor guardado (R$)</span><input name="amount" required inputmode="decimal" maxlength="15" aria-describedby="goal-progress-feedback"></label>
+      <label id="goal-progress-person">Quem contribuiu?<select name="person"><option value="eduardo">Eduardo</option><option value="stella">Stella</option></select></label>
+      <p id="goal-progress-feedback" class="form-feedback muted" aria-live="polite"></p>
+      <button class="primary-button" type="submit">Salvar progresso</button>
+    </form>
+  </dialog>
+  <dialog id="date-dialog" aria-labelledby="date-form-title">
+    <button class="close-button" data-close="date-dialog" type="button" aria-label="Fechar data"><span data-icon="close"></span></button>
+    <h2 id="date-form-title">Nova data especial</h2>
+    <form class="couple-form" id="special-date-form">
+      <label>Nome da data<input name="name" required maxlength="60" placeholder="Ex.: nosso aniversário"></label>
+      <label>Data<input name="date" type="date" required min="1900-01-01" max="2100-12-31"></label>
+      <label>Lembrar com antecedência<select name="lead"><option value="0">No dia</option><option value="1">1 dia</option><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select></label>
+      <label class="care-permission"><input name="yearly" type="checkbox" checked> Repetir todos os anos</label>
+      <p class="muted form-feedback" id="date-feedback" role="status"></p>
+      <button class="primary-button" type="submit">Salvar data</button>
+    </form>
+  </dialog>
+  <dialog id="game-dialog" aria-labelledby="game-play-title">
+    <button class="close-button" id="close-game" data-close="game-dialog" type="button" aria-label="Fechar jogo"><span data-icon="close"></span></button>
+    <h2 id="game-play-title"></h2>
+    <p class="muted" id="game-room-label" hidden></p>
+    <p class="muted" id="game-turn" role="status"></p>
+    <p id="game-clock" class="game-clock" role="timer" hidden></p>
+    <p class="game-prompt" id="game-prompt"></p>
+    <div id="game-options" class="game-options"></div>
+    <p class="muted feature-feedback" id="game-feedback" role="status"></p>
+    <p class="muted feature-feedback" id="game-connection" role="status"></p>
+  </dialog>
+  <dialog id="market-list-dialog" aria-labelledby="market-list-dialog-title">
+    <button class="close-button" data-close="market-list-dialog" type="button" aria-label="Fechar lista"><span data-icon="close"></span></button>
+    <h2 id="market-list-dialog-title">Nova lista</h2>
+    <form class="couple-form" id="market-list-form">
+      <label>Nome da lista<input name="name" required maxlength="50" placeholder="Ex.: compra da semana"></label>
+      <p class="form-feedback muted" id="market-list-feedback" role="status"></p>
+      <button class="primary-button" type="submit">Salvar lista</button>
+    </form>
+  </dialog>
+  <dialog id="market-edit-dialog" aria-labelledby="market-edit-title">
+    <button class="close-button" data-close="market-edit-dialog" type="button" aria-label="Fechar item"><span data-icon="close"></span></button>
+    <h2 id="market-edit-title">Editar item</h2>
+    <form class="couple-form" id="market-edit-form">
+      <label>Item<input name="name" required maxlength="60"></label>
+      <label>Quantidade<input name="quantity" maxlength="24" placeholder="Ex.: 2 litros"></label>
+      <p class="form-feedback muted" id="market-edit-feedback" role="status"></p>
+      <button class="primary-button" type="submit">Salvar item</button>
+      <button class="text-button market-remove" id="remove-market-item" type="button">Remover item</button>
+    </form>
+  </dialog>
+  <dialog id="care-dialog" aria-labelledby="care-form-title">
+    <button class="close-button" data-close="care-dialog" type="button" aria-label="Fechar ficha"><span data-icon="close"></span></button>
+    <h2 id="care-form-title">Editar minha ficha</h2>
+    <p class="muted">Experimente com dados fictícios. A ficha é apagada ao recarregar a página.</p>
+    <form class="couple-form" id="care-form">
+      <label>Tipo sanguíneo<select name="blood"><option value="">A preencher</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select></label>
+      <label>Alergias<input name="allergies" maxlength="140"></label>
+      <label>Medicamentos em uso<input name="medication" maxlength="140"></label>
+      <label>Contato de emergência<input name="contact" maxlength="100"></label>
+      <button class="primary-button" type="submit">Salvar na prévia</button>
+    </form>
+  </dialog>
+  <dialog id="chores-dialog" aria-labelledby="chores-form-title">
+    <button class="close-button" data-close="chores-dialog" type="button" aria-label="Fechar tarefa"><span data-icon="close"></span></button>
+    <h2 id="chores-form-title">Nova tarefa</h2>
+    <form id="chores-form" class="couple-form">
+      <label>Tarefa<input name="title" required maxlength="80" placeholder="Ex.: limpar o banheiro"></label>
+      <div class="chores-form-row">
+        <label>Categoria<select name="category"></select></label>
+        <label>Responsável<select name="assignee"></select></label>
+      </div>
+      <label>Prazo opcional<input name="due" type="date" min="2000-01-01" max="2099-12-31"></label>
+      <label>Detalhes opcionais<textarea name="note" rows="2" maxlength="240"></textarea></label>
+      <p class="muted" id="chores-form-feedback" role="status"></p>
+      <div class="chores-heading"><button class="text-button chores-remove" type="button" id="chores-remove" hidden>Excluir tarefa</button><button class="primary-button" type="submit">Salvar tarefa</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

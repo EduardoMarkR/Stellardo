@@ -1,0 +1,8 @@
+/.stellardo-data/
+/.stellardo-pilot/
+/.stellardo-tools/
+.env
+.env.*
+!.env.example
+node_modules/
+*.log
