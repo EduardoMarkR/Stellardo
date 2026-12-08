@@ -53,9 +53,13 @@ async function request(url, body) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
   }
-  const response = await fetch('/api/' + url, options);
+  const response = await window.stellardoCloud.fetch('/api/' + url, options);
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.error || 'Não foi possível concluir a operação.'), { status: response.status });
+  if (window.stellardoCloud.enabled) {
+    if (result.token) window.stellardoCloud.set(result.token);
+    else if (url === 'logout' || (url === 'session' && !result.user)) window.stellardoCloud.set('');
+  }
   return result;
 }
 
@@ -101,6 +105,10 @@ function selectAuth(mode) {
   get('login-name-label').hidden = !signup;
   authFields.name.disabled = !signup;
   authFields.name.required = signup;
+  const invite = signup && window.stellardoCloud.enabled;
+  get('cloud-invite-label').hidden = !invite;
+  authFields.invite.disabled = !invite;
+  authFields.invite.required = invite;
   authFields.password.autocomplete = signup ? 'new-password' : 'current-password';
   get('login-submit').textContent = signup ? 'Criar minha conta' : 'Entrar';
   for (const control of document.querySelectorAll('[data-auth-mode]')) {

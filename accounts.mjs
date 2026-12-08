@@ -13,6 +13,11 @@ const failure = (status, message) => Object.assign(new Error(message), { status 
 const hashToken = token => createHash('sha256').update(token).digest('hex');
 const attempts = new Map();
 let queue = Promise.resolve();
+let remote;
+
+export function configureAccountStore(store) {
+  remote = store;
+}
 
 async function readDatabase() {
   try {
@@ -24,6 +29,7 @@ async function readDatabase() {
 }
 
 function transaction(update, write = false) {
+  if (remote) return remote.transaction('accounts', update, write);
   const operation = queue.then(async () => {
     const database = await readDatabase();
     const result = await update(database);
@@ -98,6 +104,15 @@ export function authenticate(input, signup, request, access) {
   return transaction(async database => {
     let user = database.users.find(account => account.email === email);
     if (signup) {
+      if (access?.cloud) {
+        const code = typeof input.invite === 'string' ? input.invite.toUpperCase().trim().replaceAll('-', '') : '';
+        const inviter = /^[A-Z2-9]{8}$/.test(code) && database.invites?.find(invite => invite.hash === hashToken(code) && invite.expires > Date.now());
+        const ownerSetup = database.cloud?.ownerSetup;
+        const firstAccess = database.users.length === 0 && ownerSetup?.email === email && ownerSetup.expires > Date.now()
+          && /^[A-F0-9]{20}$/.test(code) && ownerSetup.hash === hashToken(code);
+        if ((!firstAccess && !inviter) || !database.cloud?.allowedEmails?.includes(email)) throw failure(403, 'Informe seu e-mail autorizado e um código ativo do Stellardo.');
+        if (firstAccess) delete database.cloud.ownerSetup;
+      }
       if (user) throw failure(409, 'Já existe uma conta com este e-mail. Abra a tela Entrar.');
       const salt = randomBytes(16).toString('hex');
       const passwordHash = (await scrypt(password, salt, 64)).toString('hex');
@@ -122,6 +137,10 @@ export function getSession(token) {
     const user = sessionUser(database, token);
     return { user: user ? publicUser(user) : null };
   });
+}
+
+export function cloudAccountInfo() {
+  return transaction(database => ({ allowedEmails: database.cloud?.allowedEmails ?? [] }));
 }
 
 function checkOwner(user, expected) {

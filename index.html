@@ -8,6 +8,8 @@
   <link rel="icon" href="assets/marca-coracao.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="wallet.css">
+  <script src="cloud-config.js" defer></script>
+  <script src="cloud-client.js" defer></script>
   <script src="app.js" defer></script>
   <script src="multiplayer.js" defer></script>
   <script src="wallet.js" type="module"></script>
@@ -598,6 +600,7 @@
             <form class="couple-form" id="login-form">
               <label id="login-name-label" hidden>Seu nome<input name="name" maxlength="50" autocomplete="name" disabled></label>
               <label>E-mail<input name="email" type="email" maxlength="150" autocomplete="username" required placeholder="voce@example.com"></label>
+              <label id="cloud-invite-label" hidden>Código de primeiro acesso ou convite<input name="invite" maxlength="24" autocomplete="off" spellcheck="false" disabled></label>
               <label>Senha<input name="password" type="password" minlength="8" maxlength="120" autocomplete="current-password" required></label>
               <button class="primary-button" type="submit" id="login-submit">Entrar</button>
             </form>

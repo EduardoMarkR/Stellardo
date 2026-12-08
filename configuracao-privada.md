@@ -1,8 +1,8 @@
 # Configuração privada do Stellardo
 
-## Piloto HTTPS sem domínio próprio
+## Piloto HTTPS antigo
 
-O piloto usa um Quick Tunnel da Cloudflare com PIN enviado aos dois endereços Gmail autorizados. O endereço é temporário e muda quando o túnel reinicia. A Carteira do piloto tem um arquivo de dados separado da instalação principal e os conectores externos ficam desativados. O [guia Android](android/README.md) explica como reiniciar a instalação usada pelos celulares.
+O APK atual usa o [backend no Supabase](supabase/README.md). Esta seção registra a configuração do piloto anterior. Ele usava um Quick Tunnel da Cloudflare com PIN enviado aos dois endereços Gmail autorizados e mantinha um arquivo de dados separado da instalação principal.
 
 Use uma versão do cloudflared compatível com `--allowed-mail`. O inicializador procura a versão portátil em `.stellardo-tools/cloudflared-2026.12.0.exe` ou no caminho informado por `STELLARDO_CLOUDFLARED`. Defina `STELLARDO_PILOT_EMAILS` com os dois Gmail e rode `node piloto-https.mjs`. O site ficará disponível enquanto o túnel e o computador estiverem ativos. [Proteção por e-mail em Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/#restrict-access-by-email)
 

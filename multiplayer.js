@@ -110,10 +110,10 @@
     const headers = {};
     if (token) headers.Authorization = 'Bearer ' + token;
     if (method === 'POST') headers['Content-Type'] = 'application/json';
-    const response = await fetch(roomsPath + path, {
+    const response = await window.stellardoCloud.fetch(roomsPath + path, {
       method, headers, body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
       signal: AbortSignal.timeout(5000)
-    });
+    }, true);
     if (!(response.headers.get('content-type') || '').includes('application/json')) {
       throw new Error('Abra a prévia com o servidor de jogos ligado.');
     }

@@ -51,7 +51,7 @@ Para testar o vínculo, crie uma conta de teste em cada um de dois perfis de nav
 
 ## Android
 
-O aplicativo Android usa a mesma instalação do Stellardo nos dois celulares, com conexão HTTPS e o ícone da marca. A pasta `android` contém o código e o script de geração do APK. [Instalação e compilação do APK](android/README.md)
+O aplicativo Android inclui as telas do Stellardo, usa login direto e sincroniza os registros pelo projeto Supabase. A pasta `android` contém o código e o script de geração do APK. [Instalação e compilação do APK](android/README.md) · [Backend Supabase](supabase/README.md)
 
 ## Dados e integrações
 

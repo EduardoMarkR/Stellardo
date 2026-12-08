@@ -1,20 +1,16 @@
 package br.com.stellardo.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -26,7 +22,6 @@ import android.webkit.WebMessagePort;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -34,11 +29,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.util.Map;
 import java.io.OutputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -47,8 +41,7 @@ public final class MainActivity extends Activity {
     private static final int SAVE_CSV = 502;
     private static final int BACKGROUND = Color.rgb(248, 246, 252);
     private static final int TEXT = Color.rgb(42, 33, 52);
-    private SharedPreferences preferences;
-    private String origin;
+    private static final String origin = "https://appassets.androidplatform.net";
     private WebView web;
     private LinearLayout unavailable;
     private TextView errorText;
@@ -58,8 +51,6 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        preferences = getSharedPreferences("stellardo", MODE_PRIVATE);
-        origin = validOrigin(preferences.getString("origin", getString(R.string.default_server)));
         createLayout();
         configureWebView();
         if (Build.VERSION.SDK_INT >= 33) {
@@ -117,11 +108,6 @@ public final class MainActivity extends Activity {
         retry.setAllCaps(false);
         retry.setOnClickListener(view -> connect());
         unavailable.addView(retry);
-        Button change = new Button(this, null, android.R.attr.borderlessButtonStyle);
-        change.setText("Alterar endereço do servidor");
-        change.setAllCaps(false);
-        change.setOnClickListener(view -> editServer());
-        unavailable.addView(change);
         unavailable.setVisibility(View.GONE);
         content.addView(unavailable, new FrameLayout.LayoutParams(-1, -1));
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -137,17 +123,31 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
         settings.setSupportMultipleWindows(false);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
-
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 Uri uri = request.getUrl();
-                if (trustedPage(uri)) return false;
+                if (sameOrigin(uri)) return false;
                 if (request.hasGesture() && "https".equals(uri.getScheme())) openBrowser(uri);
-                else showError("O servidor enviou o app para um endereço fora do Stellardo.");
+                else showError("Este endereço está fora do Stellardo.");
                 return true;
+            }
+
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (!sameOrigin(uri)) return null;
+                String path = uri.getPath();
+                if ("/".equals(path)) path = "/index.html";
+                if (path != null && path.matches("/(?:assets/)?[a-zA-Z0-9_-]+\\.(?:html|m?js|css|png)")) {
+                    String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css"
+                        : path.endsWith(".png") ? "image/png" : "text/javascript";
+                    try {
+                        Map<String, String> headers = Map.of("X-Content-Type-Options", "nosniff",
+                            "Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-src 'none'; object-src 'none'; connect-src 'self' " + getString(R.string.cloud_origin) + "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'");
+                        return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open("web" + path));
+                    } catch (IOException ignored) { /* Unbundled paths are not served from the network. */ }
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", Map.of(), new ByteArrayInputStream(new byte[0]));
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
@@ -155,7 +155,7 @@ public final class MainActivity extends Activity {
                     exportChannel.close();
                     exportChannel = null;
                 }
-                if (!trustedPage(Uri.parse(url))) {
+                if (!sameOrigin(Uri.parse(url))) {
                     view.stopLoading();
                     showError("O endereço aberto está fora do servidor configurado.");
                 } else {
@@ -206,7 +206,7 @@ public final class MainActivity extends Activity {
         });
 
         web.setDownloadListener((url, userAgent, disposition, mime, length) ->
-            Toast.makeText(this, "Para salvar este arquivo, use Opções → Abrir no navegador.", Toast.LENGTH_LONG).show());
+            Toast.makeText(this, "Não foi possível salvar o arquivo. Recarregue a tela e tente de novo.", Toast.LENGTH_LONG).show());
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -259,35 +259,11 @@ public final class MainActivity extends Activity {
     }
 
     private boolean sameOrigin(Uri uri) {
-        if (origin == null || !"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) return false;
-        Uri base = Uri.parse(origin);
-        int port = uri.getPort() < 0 ? 443 : uri.getPort();
-        int basePort = base.getPort() < 0 ? 443 : base.getPort();
-        return base.getHost().equalsIgnoreCase(uri.getHost()) && port == basePort;
-    }
-
-    private boolean trustedPage(Uri uri) {
-        if (sameOrigin(uri)) return true;
-        if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null || uri.getPort() > 0) return false;
-        String host = uri.getHost().toLowerCase(Locale.ROOT);
-        return host.equals("login.trycloudflare.com") || host.endsWith(".cloudflareaccess.com");
-    }
-
-    static String validOrigin(String value) {
-        try {
-            URI candidate = new URI(value.trim());
-            if (!"https".equals(candidate.getScheme()) || candidate.getHost() == null || candidate.getUserInfo() != null
-                || candidate.getRawQuery() != null || candidate.getRawFragment() != null || candidate.getPort() == 0
-                || candidate.getPort() > 65535 || !(candidate.getPath().isEmpty() || candidate.getPath().equals("/"))) return null;
-            String host = candidate.getHost().toLowerCase(Locale.ROOT);
-            return "https://" + host + (candidate.getPort() < 0 || candidate.getPort() == 443 ? "" : ":" + candidate.getPort());
-        } catch (URISyntaxException | NullPointerException error) {
-            return null;
-        }
+        return "https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())
+            && uri.getUserInfo() == null && uri.getPort() == -1;
     }
 
     private void connect() {
-        if (origin == null) { showError("Informe o endereço HTTPS do Stellardo para começar."); return; }
         unavailable.setVisibility(View.GONE);
         web.loadUrl(origin + "/");
     }
@@ -299,52 +275,14 @@ public final class MainActivity extends Activity {
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 1, 0, "Recarregar");
-        menu.getMenu().add(0, 2, 1, "Alterar endereço do servidor");
-        menu.getMenu().add(0, 3, 2, "Abrir no navegador").setEnabled(origin != null);
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) connect();
-            else if (item.getItemId() == 2) editServer();
-            else if (origin != null) {
-                Uri current = Uri.parse(web.getUrl() == null ? "" : web.getUrl());
-                openBrowser(sameOrigin(current) ? current : Uri.parse(origin));
-            }
-            return true;
-        });
+        menu.getMenu().add("Recarregar");
+        menu.setOnMenuItemClickListener(item -> { connect(); return true; });
         menu.show();
-    }
-
-    private void editServer() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setHint("https://endereco-do-stellardo");
-        input.setText(origin == null ? "" : origin);
-        LinearLayout container = new LinearLayout(this);
-        container.setPadding(dp(20), 0, dp(20), 0);
-        container.addView(input, new LinearLayout.LayoutParams(-1, -2));
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Endereço do Stellardo").setView(container)
-            .setNegativeButton("Cancelar", null).setPositiveButton("Conectar", null).create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            String address = validOrigin(input.getText().toString());
-            if (address == null) { input.setError("Informe o endereço HTTPS sem caminho."); return; }
-            if (!address.equals(origin)) web.clearHistory();
-            origin = address;
-            preferences.edit().putString("origin", address).apply();
-            dialog.dismiss();
-            connect();
-        }));
-        dialog.show();
     }
 
     private void openBrowser(Uri uri) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)); }
         catch (ActivityNotFoundException error) { Toast.makeText(this, "Nenhum navegador disponível.", Toast.LENGTH_LONG).show(); }
-    }
-
-    @Override protected void onPause() {
-        CookieManager.getInstance().flush();
-        super.onPause();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
