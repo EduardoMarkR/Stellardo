@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { CalendarDays, House, ReceiptText, Wallet as WalletIcon } from 'lucide-react-native';
 import { accountKinds, budgetSummary, categories, walletBalances, walletInvoices } from '../../../wallet-data.mjs';
 import { parseStatement } from '../../../statement.mjs';
-import { FeatureHero, HouseSummary, MonthPager, Tabs, WalletSummary } from '../finance-panels';
+import { FeatureHero, HouseSummary, MonthPager, StatementActions, Tabs, WalletSummary } from '../finance-panels';
 import { CoupleHero, EmptyCouple, SectionHeading, tones } from '../couple-ui';
 import { Button, Card, Copy, Form, Row, Status, Title, amountInput, cents, countField, dateField,
   field, isoDate, money, moneyField, option, useResource } from './ui';
@@ -97,11 +97,11 @@ export function Wallet({ api }) {
     {editor && <Card><Title small>{editor.title}</Title><Form key={editor.title} fields={editor.fields}
       initial={editor.initial} onCancel={() => setEditor(null)} onSubmit={async values => { await editor.onSave(values); setEditor(null); }} /></Card>}
     {page === 'entries' && <>
-      <Card><Title small>Extrato do mês</Title><Copy>Receitas, despesas e transferências registradas no período.</Copy>
-      <Row><Button label="Nova despesa" onPress={() => entry('Nova despesa', 'expense')} />
-        <Button label="Nova receita" secondary onPress={() => entry('Nova receita', 'income')} />
-        <Button label="Transferir" secondary onPress={() => entry('Transferência', 'transfer')} /></Row>
-      {!entries.length && <Copy>Nenhum lançamento neste mês.</Copy>}
+      <Card>
+        <Title small>Extrato do mês</Title>
+        <StatementActions onExpense={() => entry('Nova despesa', 'expense')}
+          onIncome={() => entry('Nova receita', 'income')} onTransfer={() => entry('Transferência', 'transfer')} />
+        {!entries.length && <Copy>Nenhum lançamento neste mês.</Copy>}
       </Card>
       {entries.map(item => <Card key={item.id}><Copy strong>{item.name} · {money(item.amount)}</Copy>
         <Copy>{item.date} · {item.category || (item.type === 'transfer' ? 'Transferência' : 'Fatura')}</Copy>

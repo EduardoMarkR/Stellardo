@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Wallet } from 'lucide-react-native';
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Wallet } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { adjacentMonth } from '../../wallet-data.mjs';
 import { Button, Card, Label, colors } from './ui';
@@ -65,6 +65,29 @@ export function WalletSummary({ balance, income, expenses }) {
   </View>;
 }
 
+export function StatementActions({ onExpense, onIncome, onTransfer }) {
+  return <View style={styles.statementActions}>
+    <StatementAction label="Nova despesa" icon={ArrowDownRight} onPress={onExpense} primary />
+    <View style={styles.statementSecondary}>
+      <StatementAction label="Nova receita" icon={ArrowUpRight} onPress={onIncome} />
+      <StatementAction label="Transferir" icon={ArrowLeftRight} onPress={onTransfer} transfer />
+    </View>
+  </View>;
+}
+
+function StatementAction({ label, icon: Icon, onPress, primary, transfer }) {
+  const iconColor = primary ? '#FFFFFF' : transfer ? '#345A7D' : '#28634D';
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => [styles.statementAction, primary ? styles.expenseAction : styles.secondaryAction,
+      transfer && styles.transferAction, pressed && styles.actionPressed]}>
+    <View style={[styles.statementIcon, primary ? styles.expenseIcon : transfer ? styles.transferIcon : styles.incomeIcon]}>
+      <Icon size={18} color={iconColor} strokeWidth={2} />
+    </View>
+    <Label style={[styles.statementLabel, primary && styles.expenseLabel]}>{label}</Label>
+    {primary && <Plus size={19} color="#FFFFFF" />}
+  </Pressable>;
+}
+
 export function HouseSummary({ names, total, firstPaid, secondPaid, outstanding, onPay }) {
   return <>
     <Card style={styles.settlement}>
@@ -123,6 +146,20 @@ const styles = StyleSheet.create({
   icon: { width: 27, height: 27, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   metricLabel: { fontSize: 11, fontWeight: '700' },
   amount: { fontSize: 18, fontWeight: '800', letterSpacing: -0.35 },
+  statementActions: { gap: 8, marginVertical: 4 },
+  statementSecondary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statementAction: { minHeight: 52, flexDirection: 'row', gap: 8, alignItems: 'center',
+    paddingVertical: 8, paddingHorizontal: 10, borderRadius: 13 },
+  expenseAction: { backgroundColor: colors.brand, paddingHorizontal: 12, minHeight: 56 },
+  secondaryAction: { flexGrow: 1, flexBasis: 108, borderWidth: 1, borderColor: '#D7E9E0', backgroundColor: '#F1F8F4' },
+  transferAction: { borderColor: '#DFE7F0', backgroundColor: '#F2F6FB' },
+  statementIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  expenseIcon: { backgroundColor: '#FFFFFF26' },
+  incomeIcon: { backgroundColor: '#DFF1E8' },
+  transferIcon: { backgroundColor: '#DDEAF9' },
+  statementLabel: { flex: 1, fontSize: 13, fontWeight: '800' },
+  expenseLabel: { fontSize: 15, color: '#FFFFFF' },
+  actionPressed: { opacity: 0.76 },
   period: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 14 },
   compactPeriod: { borderWidth: 0, backgroundColor: '#F1F5FA', borderRadius: 12 },
   periodLabel: { fontWeight: '800', fontSize: 13 },
