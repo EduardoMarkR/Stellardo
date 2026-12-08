@@ -13,7 +13,7 @@ O Stellardo é um aplicativo Android em português para organizar a vida a dois.
 | Extratos e orçamento | Importar CSV, OFX ou QFX com revisão antes de salvar, exportar o extrato em CSV, categorizar gastos e acompanhar limites mensais por categoria. |
 | Despesas da casa | Registrar quem pagou e a divisão de cada gasto, consultar o saldo de acerto do mês e registrar repasses entre as pessoas vinculadas. |
 | Despesas fixas | Cadastrar contas mensais como aluguel com valor, dia do vencimento, responsável e divisão. O lançamento entra no total do mês após o registro do pagamento. |
-| Educador financeiro | Escolher a Carteira individual ou as Contas da casa, consultar o resumo do mês, comparar com o período anterior e acompanhar os gastos por categoria. As respostas por IA exigem configuração da OpenAI e autorização de envio na tela. |
+| Educador financeiro | Escolher a Carteira individual ou as Contas da casa, consultar o resumo do mês, comparar com o período anterior e acompanhar os gastos por categoria. As respostas exigem um provedor de IA configurado e autorização de envio na tela. |
 | Open Finance | A conexão bancária está desativada na distribuição Android atual. A Carteira permite lançamentos manuais e importação de extratos. |
 | Metas | Criar metas individuais e do casal, registrar contribuições ou progresso e acompanhar prazos. Metas individuais ficam na conta e metas do casal ficam com as duas contas vinculadas. |
 
@@ -27,7 +27,7 @@ O Stellardo é um aplicativo Android em português para organizar a vida a dois.
 | Avisos do casal | O sino mostra, para a outra pessoa, novas listas, itens adicionados e metas do casal criadas ou alcançadas. Cada pessoa pode ativar os avisos no Android pelo sino. Em distribuições com Firebase Cloud Messaging configurado, os avisos também chegam com o app fechado. |
 | Datas especiais | Cadastrar aniversários e outros eventos compartilhados, escolher repetição anual e antecedência. Os lembretes aparecem dentro do app. |
 | Cuidando de nós | Registrar tipo sanguíneo, alergias, medicamentos e contato de emergência. A ficha fica na conta até a pessoa autorizar o compartilhamento com o vínculo ativo. |
-| Conselheiro Amoroso | Conversar em uma sala privada do casal, cada pessoa no próprio celular. Se a OpenAI estiver configurada, a IA pode participar depois que ambos autorizarem e uma pessoa clicar em **Chamar a IA**. |
+| Conselheiro Amoroso | Conversar em uma sala privada do casal, cada pessoa no próprio celular. Com um provedor de IA configurado, a IA pode participar depois que ambos autorizarem e uma pessoa tocar em **Pedir resposta da IA**. |
 | Jogos a dois | Criar uma sala por código e jogar em dois dispositivos. Inclui **Sintonia**, **Perguntas a dois**, **Pistas**, **Duelo relâmpago** e **Ideias de encontro**. As salas são temporárias. |
 
 ### Cozinhar a dois

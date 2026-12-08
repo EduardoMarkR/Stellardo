@@ -111,6 +111,54 @@ test('login sem código para conta nova e vinculação segura de conta anterior'
     assert.equal((await check({ ...ask, agreed: true })).status, 502);
     assert.equal(provider.mock.callCount(), 2);
   });
+
+  await t.test('trocar para Groq exige nova autorização das duas pessoas no Conselheiro', async t => {
+    const keys = ['GROQ_API_KEY', 'OPENAI_API_KEY', 'STELLARDO_OPENAI_MODEL'];
+    const previous = keys.map(key => [key, process.env[key]]);
+    t.after(() => {
+      for (const [key, value] of previous) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+    delete process.env.GROQ_API_KEY;
+    process.env.OPENAI_API_KEY = 'openai-test-only';
+    process.env.STELLARDO_OPENAI_MODEL = 'model-test-only';
+    const pairId = pair.data.pairId;
+    const room = (jwt, body) => send('relationship', { jwt, body: body && { pairId, ...body } });
+    const consent = { type: 'consent', enabled: true };
+    assert.equal((await room(ownerJwt, consent)).status, 200);
+    assert.equal((await room(partnerJwt, consent)).data.partnerApproved, true);
+    const firstId = randomUUID();
+    const latestId = randomUUID();
+    assert.equal((await room(ownerJwt, { type: 'message', id: firstId, text: 'Quero combinar melhor a rotina.' })).status, 200);
+    assert.equal((await room(partnerJwt, { type: 'message', id: latestId, text: 'Podemos conversar no fim do dia.' })).status, 200);
+
+    process.env.GROQ_API_KEY = 'groq-test-only';
+    const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
+      assert.equal(options.headers.Authorization, 'Bearer groq-test-only');
+      const request = JSON.parse(options.body);
+      assert.deepEqual(JSON.parse(request.messages[1].content), [
+        { autor: 'Pessoa A', mensagem: 'Quero combinar melhor a rotina.' },
+        { autor: 'Pessoa B', mensagem: 'Podemos conversar no fim do dia.' },
+      ]);
+      assert.doesNotMatch(options.body, new RegExp(pairId));
+      return Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'Que horário funciona para vocês dois?' } }] });
+    });
+    const ask = { type: 'ask', latestId };
+    assert.equal((await room(ownerJwt)).data.approved, false);
+    assert.equal((await room(ownerJwt, ask)).status, 403);
+    assert.equal((await room(ownerJwt, consent)).data.partnerApproved, false);
+    assert.equal((await room(ownerJwt, ask)).status, 403);
+    assert.equal(provider.mock.callCount(), 0);
+    assert.equal((await room(partnerJwt, consent)).data.partnerApproved, true);
+    assert.equal((await room(ownerJwt, ask)).data.messages.at(-1).text, 'Que horário funciona para vocês dois?');
+    assert.equal((await room(partnerJwt)).data.messages.at(-1).author, 'Conselheiro Amoroso');
+    assert.equal((await room(partnerJwt, { ...consent, enabled: false })).data.approved, false);
+    assert.equal((await room(ownerJwt, ask)).status, 403);
+    assert.equal(provider.mock.callCount(), 1);
+  });
 });
 
 test('cadastro aberto opcional mantém os registros separados por casal', async () => {

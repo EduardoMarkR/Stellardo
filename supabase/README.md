@@ -30,8 +30,11 @@ Mantenha a confirmação de e-mail habilitada no Supabase e autorize o redirecio
 
 A função salva cada aviso junto com a atualização compartilhada. Após gravar, tenta enviar uma notificação pelo serviço de push do Expo aos aparelhos registrados na conta destinatária. A entrega na central do app continua disponível se o push falhar. Caso o projeto Expo exija segurança adicional para push, configure `STELLARDO_EXPO_PUSH_ACCESS_TOKEN` como segredo da função.
 
-## Educador Financeiro
+## Educador Financeiro e Conselheiro Amoroso
 
-O chat do Educador Financeiro usa GPT-OSS 20B no GroqCloud quando `GROQ_API_KEY` está configurado nos segredos da Edge Function. O plano gratuito tem cotas por organização e modelo. Antes de usar dados financeiros reais, habilite **Zero Data Retention** na organização do GroqCloud. O app exige autorização para enviar os totais agregados e a conversa. [Limites de uso](https://console.groq.com/docs/rate-limits) · [Controles de dados](https://console.groq.com/docs/your-data)
+Os dois chats usam GPT-OSS 20B no GroqCloud quando `GROQ_API_KEY` está configurado nos segredos da Edge Function. O plano gratuito tem cotas por organização e modelo, compartilhadas pelos dois chats. Antes de enviar dados reais, habilite **Zero Data Retention** na organização do GroqCloud. [Limites de uso](https://console.groq.com/docs/rate-limits) · [Controles de dados](https://console.groq.com/docs/your-data)
 
-Se a chave Groq estiver ausente, o chat usa a integração já existente da OpenAI quando `OPENAI_API_KEY` e `STELLARDO_OPENAI_MODEL` estiverem configurados. Com Groq ativo, uma falha é mostrada ao usuário para que ele possa tentar novamente.
+- O Educador Financeiro envia os totais agregados e a conversa após autorização na tela.
+- O Conselheiro Amoroso envia até as 12 últimas mensagens se as duas pessoas autorizarem e uma delas pedir uma resposta. Os autores são identificados como Pessoa A e Pessoa B. A troca de provedor exige nova autorização de ambos.
+
+Quando a chave Groq está ausente, os chats usam a integração da OpenAI se `OPENAI_API_KEY` e `STELLARDO_OPENAI_MODEL` estiverem configurados. Com Groq ativo, uma falha é mostrada ao usuário para que ele possa tentar novamente.
