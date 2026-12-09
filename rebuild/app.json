@@ -3,14 +3,14 @@
     "name": "Stellardo",
     "slug": "stellardo",
     "owner": "marksolutions",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "scheme": "stellardo",
     "platforms": ["android"],
     "orientation": "portrait",
     "icon": "./assets/marca-coracao.png",
     "android": {
       "package": "br.com.stellardo.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",

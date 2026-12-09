@@ -6,18 +6,20 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { randomUUID } from 'expo-crypto';
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarDays, CreditCard, FileDown, House, Landmark, ReceiptText, Wallet as WalletIcon } from 'lucide-react-native';
-import { accountKinds, budgetSummary, categories, householdShares, householdTotals, walletBalances, walletInvoices } from '../../../wallet-data.mjs';
+import { accountKinds, budgetSummary, categories, dateForMonthDay, householdShares, householdTotals, walletBalances, walletInvoices } from '../../../wallet-data.mjs';
 import { parseStatement } from '../../../statement.mjs';
 import { HouseSummary, MonthPager, StatementActions, Tabs, WalletSummary } from '../finance-panels';
 import { CoupleHero, EmptyCouple, EntryRow, SectionHeading, tones } from '../couple-ui';
 import { colors } from '../ui';
-import { Button, Card, Copy, Form, Row, Status, Title, amountInput, cents, countField, dateField,
+import { Button, Card, Copy, Form, Row, Status, Title, amountInput, cents, countField, dateField, displayDate,
   field, isoDate, money, moneyField, option, useResource } from './ui';
 
 const monthToday = () => isoDate().slice(0, 7);
 const name = field('name', 'Descrição', { required: true, maxLength: 65 });
 const category = field('category', 'Categoria', { options: categories, required: true });
 const date = dateField('date', 'Data');
+const dueDate = field('dueDate', 'Data de vencimento', { calendar: 'date' });
+const dueDay = field('dueDay', 'Dia do vencimento', { calendar: 'monthly', required: true });
 const amount = moneyField('amount', 'Valor em reais');
 const entryDesign = {
   income: { icon: ArrowUpRight, tone: tones.mint },
@@ -76,10 +78,10 @@ export function Wallet({ api, open }) {
       setPage('accounts');
       return;
     }
-    edit(label, 'entry', [name, amount, date, account, entryType === 'transfer'
+    edit(label, 'entry', [name, amount, date, ...(entryType === 'expense' ? [dueDate] : []), account, entryType === 'transfer'
       ? field('target', 'Conta de destino', { options: accounts, required: true }) : category],
     { date: isoDate(), account: accounts[0].value, category: entryType === 'income' ? 'Renda' : 'Outros' },
-    values => ({ ...values, entryType, amount: cents(values.amount) }));
+    values => ({ ...values, entryType, amount: cents(values.amount), dueDate: values.dueDate || null }));
   };
   async function selectStatement() {
     setMessage('');
@@ -122,8 +124,12 @@ export function Wallet({ api, open }) {
         <SectionHeading {...(entryDesign[item.type] ?? entryDesign.expense)} title={item.name}
           description={item.date + ' · ' + (item.category || (item.type === 'transfer' ? 'Transferência' : 'Fatura'))} />
         <Copy strong>{money(item.amount)}</Copy>
+        {!!item.dueDate && <Copy>Vencimento {displayDate(item.dueDate)}</Copy>}
         {['expense', 'income'].includes(item.type) && <Row><Button label="Editar categoria" secondary onPress={() =>
           edit('Categoria de ' + item.name, 'category', [category], { category: item.category }, data => ({ id: item.id, ...data }))} />
+          {item.type === 'expense' && <Button label={item.dueDate ? 'Editar vencimento' : 'Definir vencimento'} secondary onPress={() =>
+            edit('Vencimento de ' + item.name, 'entry-due-date', [{ ...dueDate, defaultMonth: item.date.slice(0, 7) }],
+              { dueDate: item.dueDate }, values => ({ id: item.id, dueDate: values.dueDate || null }))} />}
           {couple.data?.partner && <Button label={couple.data.own.includes(item.id) ? 'Remover compartilhamento' : 'Compartilhar com o casal'} secondary
             onPress={async () => { try { await couple.write({ type: 'share', id: item.id, enabled: !couple.data.own.includes(item.id) }); }
             catch (error) { setMessage(error.message); } }} />}</Row>}
@@ -165,7 +171,7 @@ export function Wallet({ api, open }) {
     </>}
     {page === 'reminders' && <>
       <SectionHeading title="Vencimentos" icon={CalendarDays} tone={tones.gold} />
-      <Button label="Adicionar vencimento" onPress={() => edit('Novo vencimento', 'reminder', [name, amount, date],
+      <Button label="Adicionar vencimento" onPress={() => edit('Novo vencimento', 'reminder', [name, amount, { ...dueDate, name: 'date', required: true }],
         { date: isoDate() }, values => ({ ...values, amount: cents(values.amount) }))} />
       {wallet.reminders.map(item => <Card key={item.id}><Copy strong>{item.name} · {money(item.amount)}</Copy><Copy>{item.date}</Copy>
         <Button label={item.completed ? 'Reabrir' : 'Marcar como pago'} secondary onPress={() =>
@@ -253,13 +259,14 @@ export function Household({ api, open }) {
   const settlement = editor?.type === 'settlement';
   const selected = editor?.item;
   const fields = values => [field('description', 'Descrição', { required: true, maxLength: 60 }), amount,
+    fixed ? dueDay : { ...dueDate, defaultMonth: month },
     field('payer', fixed ? 'Quem costuma pagar' : 'Quem pagou', { options: payers, required: true }),
     field('split', fixed ? 'Divisão padrão' : 'Como dividir', { options: splitOptions, required: true }),
     ...(values.split === 'individual' ? [field('responsible', 'Quem assume a despesa', { options: payers, required: true })] : []),
-    ...(values.split === 'custom' ? [countField('share', 'Percentual de ' + names[0])] : []),
-    ...(fixed ? [countField('dueDay', 'Dia do vencimento')] : [])];
+    ...(values.split === 'custom' ? [countField('share', 'Percentual de ' + names[0])] : [])];
   function registerFixed(item) {
-    edit('expense', { description: item.description, amount: item.amount, payer: item.payer, share: item.share, fixedId: item.id });
+    edit('expense', { description: item.description, amount: item.amount, payer: item.payer, share: item.share,
+      fixedId: item.id, dueDate: dateForMonthDay(month, item.dueDay) });
   }
   return <>
     {banner}
@@ -286,7 +293,8 @@ export function Household({ api, open }) {
       onCancel={() => setEditor(null)} onSubmit={async values => {
         await act({ type: editor.type, id: selected?.id, version: selected?.version, fixedId: selected?.fixedId, requestId: editor.requestId,
           amount: cents(values.amount), payer: values.payer, description: values.description,
-          ...(settlement ? {} : { share: expenseShare(values) }), ...(fixed ? { dueDay: Number(values.dueDay) } : {}) });
+          ...(settlement ? {} : { share: expenseShare(values) }),
+          ...(fixed ? { dueDay: Number(values.dueDay) } : !settlement ? { dueDate: values.dueDate || null } : {}) });
         setEditor(null);
       }} /></HouseholdSheet>}
     <SectionHeading title="Despesas fixas" icon={CalendarDays} tone={tones.blue} />
@@ -303,6 +311,7 @@ export function Household({ api, open }) {
     {expenses.length > 0 && <Title small>Lançamentos do casal</Title>}
     {expenses.map(item => <Card key={item.id}><Copy strong>{item.description} · {money(item.amount)}</Copy>
       <Copy>Pago por {payers.find(person => person.value === item.payer)?.label}</Copy>
+      {!!item.dueDate && <Copy>Vencimento {displayDate(item.dueDate)}</Copy>}
       <Copy>{describeShare(item.share, names)}</Copy>
       <Button label="Editar despesa" secondary onPress={() => edit('expense', item)} /></Card>)}
     {transfers.length > 0 && <SectionHeading title="Histórico de acertos" icon={ArrowLeftRight} tone={tones.blue} />}

@@ -29,7 +29,7 @@ function monthValue(value) {
   return value;
 }
 
-function dateValue(value) {
+export function dateValue(value) {
   verify(typeof value === 'string' && /^20\d\d-\d\d-\d\d$/.test(value), 'Informe uma data válida.');
   const date = new Date(value + 'T00:00:00Z');
   verify(!Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value, 'Informe uma data válida.');
@@ -118,7 +118,7 @@ export function adjacentMonth(month, offset) {
   return new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7);
 }
 
-function invoiceDay(month, dueDay) {
+export function dateForMonthDay(month, dueDay) {
   const [year, number] = month.split('-').map(Number);
   const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
   return month + '-' + String(Math.min(last, dueDay)).padStart(2, '0');
@@ -134,7 +134,7 @@ export function walletInvoices(wallet) {
       const month = adjacentMonth(purchase.month, part);
       const key = purchase.card + ':' + month;
       const invoice = invoices.get(key) ?? {
-        key, month, card: purchase.card, date: invoiceDay(month, cards.get(purchase.card).dueDay), amount: 0, paid: 0, details: []
+        key, month, card: purchase.card, date: dateForMonthDay(month, cards.get(purchase.card).dueDay), amount: 0, paid: 0, details: []
       };
       const amount = base + Number(part < extra);
       invoice.amount += amount;
@@ -175,7 +175,13 @@ export function applyWalletAction(wallet, action, id) {
     } else {
       entry.category = choice(action.category, categories);
     }
+    if (type === 'expense' && action.dueDate != null) entry.dueDate = dateValue(action.dueDate);
     next.entries.push(entry);
+  } else if (action.type === 'entry-due-date') {
+    const entry = own(next.entries, action.id);
+    verify(entry.type === 'expense', 'Selecione uma despesa.');
+    if (action.dueDate === null) delete entry.dueDate;
+    else entry.dueDate = dateValue(action.dueDate);
   } else if (action.type === 'card') {
     next.cards.push({ id, name: text(action.name), limit: integer(action.limit, 0), dueDay: integer(action.dueDay, 1, 31) });
   } else if (action.type === 'purchase') {

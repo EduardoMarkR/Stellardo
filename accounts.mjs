@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomInt, randomUUID, scrypt as derive, timin
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { applyWalletAction, emptyWallet, householdTotals } from './wallet-data.mjs';
+import { applyWalletAction, dateValue, emptyWallet, householdTotals } from './wallet-data.mjs';
 
 const scrypt = promisify(derive);
 const filename = resolve(process.env.STELLARDO_DATA_FILE ?? '.stellardo-data/contas.json');
@@ -254,6 +254,7 @@ function updateHousehold(pair, action) {
       else fixed[index] = { ...item, id: action.id, version: fixed[index].version + 1, active: fixed[index].active };
       return;
     }
+    if (action.dueDate != null) expense.dueDate = dateValue(action.dueDate);
     if (!action.id && requestId && household.expenses.some(item => item.id === requestId)) return;
     if (!action.id && requestId) expense.id = requestId;
     if (!action.id && action.fixedId) {
@@ -264,7 +265,9 @@ function updateHousehold(pair, action) {
     if (action.id) {
       const index = household.expenses.findIndex(item => item.id === action.id && item.month === month);
       if (index < 0 || household.expenses[index].version !== action.version) throw failure(409, 'Esta despesa foi alterada. Abra o registro novamente.');
-      household.expenses[index] = { ...expense, id: action.id, fixedId: household.expenses[index].fixedId, version: action.version + 1 };
+      const previous = household.expenses[index];
+      if (action.dueDate === undefined && previous.dueDate) expense.dueDate = previous.dueDate;
+      household.expenses[index] = { ...expense, id: action.id, fixedId: previous.fixedId, version: action.version + 1 };
     } else {
       household.expenses.unshift(expense);
     }

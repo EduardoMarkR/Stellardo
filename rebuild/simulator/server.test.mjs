@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { createSimulator } from './server.mjs';
 import { fitMarketName, syncFitShopping } from '../src/fit-shopping.mjs';
 import { planFitWeek } from '../../fit-menu.mjs';
-import { householdShares, householdTotals } from '../../wallet-data.mjs';
+import { dateForMonthDay, householdShares, householdTotals } from '../../wallet-data.mjs';
 
 test('despesas do casal calculam as partes, preservam a divisão fixa e registram acertos uma vez', async () => {
   assert.deepEqual(householdShares(101, 50), [51, 50]);
@@ -44,6 +44,41 @@ test('despesas do casal calculam as partes, preservam a divisão fixa e registra
   assert.equal(afterTransfer.expenses.length, 2);
   assert.equal(afterTransfer.transfers.length, 1);
   assert.equal(householdTotals(afterTransfer.expenses, afterTransfer.transfers).outstanding, 5500);
+});
+
+test('vencimentos avulsos são validados e podem ser atualizados na carteira e no casal', async () => {
+  assert.equal(dateForMonthDay('2028-02', 31), '2028-02-29');
+  const handle = await createSimulator();
+  async function call(profile, path, body, expected = 200) {
+    const response = await handle('/preview/' + profile + '/' + path, {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    });
+    assert.equal(response.status, expected);
+    return response.json();
+  }
+  const { pairId } = await call('eduardo', 'couple');
+  const dueDate = '2028-02-29';
+  const expense = { type: 'expense', pairId, month: '2028-01', payer: 'eduardo', amount: 1000, share: 50, description: 'Conta variável' };
+  await call('eduardo', 'couple', { ...expense, dueDate: '2027-02-29' }, 400);
+  await call('eduardo', 'couple', { ...expense, dueDate });
+  const [created] = (await call('stella', 'couple')).household.expenses;
+  assert.equal(created.dueDate, dueDate);
+  const edit = { ...expense, id: created.id, version: created.version };
+  const [updated] = (await call('stella', 'couple', edit)).household.expenses;
+  assert.equal(updated.dueDate, dueDate);
+  const [cleared] = (await call('stella', 'couple', { ...edit, version: updated.version, dueDate: null })).household.expenses;
+  assert.equal(cleared.dueDate, undefined);
+
+  const { accounts: [account] } = await call('eduardo', 'wallet', { type: 'account', kind: 'Dinheiro', name: 'Caixa', initial: 0 });
+  const entry = { type: 'entry', entryType: 'expense', account: account.id,
+    name: expense.description, amount: expense.amount, date: '2028-01-20', category: 'Outros' };
+  const { entries: [personal] } = await call('eduardo', 'wallet', { ...entry, dueDate });
+  assert.equal(personal.dueDate, dueDate);
+  const change = { type: 'entry-due-date', id: personal.id };
+  await call('eduardo', 'wallet', { ...change, dueDate: '2028-04-31' }, 400);
+  const { entries: [edited] } = await call('eduardo', 'wallet', { ...change, dueDate: '2028-03-05' });
+  assert.equal(edited.dueDate, '2028-03-05');
+  assert.equal(edited.date, entry.date);
 });
 
 test('dois perfis compartilham registros e jogos sem escrever no Supabase', async () => {
