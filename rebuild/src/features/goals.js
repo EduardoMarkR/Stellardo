@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Check, Flag, Plus, Target, X } from 'lucide-react-native';
+import { Check, Flag, Plus, Target, Trophy, X } from 'lucide-react-native';
 import { randomUUID } from 'expo-crypto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FeatureHero, Tabs } from '../finance-panels';
-import { CoupleHero } from '../couple-ui';
+import { Tabs } from '../finance-panels';
+import { CoupleHero, EmptyCouple, SectionHeading, tones } from '../couple-ui';
 import { Button, Card, Label, colors } from '../ui';
 import { useRecords } from './records';
 import { Copy, Form, Status, amountInput, cents, countField, field, money, moneyField, useResource } from './ui';
@@ -134,6 +134,7 @@ export function Goals({ api, open, initialScope = 'all' }) {
   const rows = data ? [individual, couple].filter(scope => filter === 'all' || filter === scope)
     .flatMap(scope => data.records[scope].value.map(row => ({ scope, row }))) : [];
   const needsLink = data && filter === couple && !linked;
+  const complete = rows.filter(({ row }) => contributionTotal(row) >= row.target).length;
 
   async function save({ scope, kind, target, title, deadline }) {
     const latest = data.records[scope].value;
@@ -167,31 +168,32 @@ export function Goals({ api, open, initialScope = 'all' }) {
   }
 
   return <>
-    {initialScope === couple ? <CoupleHero title="Conquistas em dupla" subtitle="Acompanhem o que vocês planejaram juntos." icon={Target} /> :
-      <FeatureHero title="Cada conquista importa." caption="Acompanhe seus planos e os sonhos de vocês." icon={Target} />}
-    <View style={styles.topLine}>
-      <View><Label accessibilityRole="header" style={styles.sectionTitle}>Meus objetivos</Label>
-        <Label style={styles.caption}>{rows.length ? rows.length + (rows.length === 1 ? ' meta' : ' metas') :
-          data && 'Acompanhe seu progresso'}</Label>
-      </View>
+    <CoupleHero title={initialScope === couple ? 'Conquistas em dupla' : 'Planos e conquistas'}
+      subtitle={initialScope === couple ? 'Acompanhem o que vocês planejaram juntos.' : 'Acompanhe seus objetivos individuais e os planos do casal.'}
+      icon={Target} tone={tones.plum} />
+    <Card style={styles.overview}>
+      <SectionHeading title="Meus objetivos" icon={Flag} tone={tones.plum} />
+      <Tabs value={filter} options={filters} onChange={setFilter} />
+      {data && !needsLink && <View style={styles.goalTotals}>
+        <View style={[styles.totalTile, { backgroundColor: colors.selected }]}><Target size={17} color={colors.brand} />
+          <Label style={styles.totalValue}>{rows.length - complete}</Label><Label style={styles.caption}>Em andamento</Label></View>
+        <View style={[styles.totalTile, { backgroundColor: '#E5F3EC' }]}><Trophy size={17} color="#28634D" />
+          <Label style={styles.totalValue}>{complete}</Label><Label style={styles.caption}>Concluídas</Label></View>
+      </View>}
       <Pressable accessibilityRole="button" accessibilityLabel="Nova meta" disabled={!data || needsLink}
         onPress={() => setDraft({ action: 'new', scope: filter === couple && linked ? couple : individual })}
         style={[styles.new, (!data || needsLink) && styles.disabled]}>
         <Plus size={16} color="#FFFFFF" /><Label style={styles.newLabel}>Nova meta</Label>
       </Pressable>
-    </View>
-    <Tabs value={filter} options={filters} onChange={setFilter} />
+    </Card>
     <Status resource={resource} />
     {!!error && <Copy error>{error}</Copy>}
     {needsLink ? <Card style={styles.empty}><Flag size={23} color={colors.brand} />
       <Label style={styles.goalTitle}>Planejem em conjunto</Label>
       <Label style={styles.caption}>Vinculem suas contas para acompanhar metas e contribuições do casal.</Label>
       <Button secondary onPress={() => open('shared')}>Abrir Compartilhados</Button>
-    </Card> : data && !rows.length && <Card style={styles.empty}>
-      <View style={styles.goalIcon}><Target size={22} color={colors.brand} /></View>
-      <Label style={styles.goalTitle}>Nenhuma meta cadastrada</Label>
-      <Label style={styles.caption}>Crie um objetivo em reais ou por etapas.</Label>
-    </Card>}
+    </Card> : data && !rows.length && <EmptyCouple icon={Target} tone={tones.plum} title="Nenhuma meta cadastrada"
+      description="Crie um objetivo em reais ou por etapas." />}
     {rows.map(({ scope, row }) => <GoalCard key={row.id} scope={scope} row={row}
       onEdit={() => setDraft({ action: 'edit', scope, row })} onProgress={() => setDraft({ action: 'progress', scope, row })} />)}
     {draft && <GoalEditor draft={draft} linked={linked} onClose={() => setDraft(null)} onSave={save} onRemove={remove} />}
@@ -202,7 +204,12 @@ const styles = StyleSheet.create({
   topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   sectionTitle: { fontWeight: '800', fontSize: 21, letterSpacing: -0.4 },
   caption: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  new: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brand, borderRadius: 12, paddingHorizontal: 9, minHeight: 43 },
+  overview: { padding: 14, gap: 11 },
+  goalTotals: { flexDirection: 'row', gap: 8 },
+  totalTile: { flex: 1, borderRadius: 13, padding: 10, gap: 4 },
+  totalValue: { fontSize: 21, fontWeight: '800' },
+  new: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, backgroundColor: colors.brand,
+    borderRadius: 12, paddingHorizontal: 10, minHeight: 48 },
   newLabel: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   disabled: { opacity: 0.45 },
   empty: { padding: 16, gap: 8, alignItems: 'flex-start' },

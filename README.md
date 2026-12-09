@@ -11,8 +11,8 @@ O Stellardo é um aplicativo Android em português para organizar a vida a dois.
 | Início | Ver receitas, despesas e progresso de metas a partir dos registros da conta ou do casal. |
 | Carteira individual | Cadastrar contas e cartões, lançar receitas, despesas e transferências, acompanhar faturas e parcelamentos e controlar vencimentos. |
 | Extratos e orçamento | Importar CSV, OFX ou QFX com revisão antes de salvar, exportar o extrato em CSV, categorizar gastos e acompanhar limites mensais por categoria. |
-| Despesas da casa | Registrar quem pagou e a divisão de cada gasto, consultar o saldo de acerto do mês e registrar repasses entre as pessoas vinculadas. |
-| Despesas fixas | Cadastrar contas mensais como aluguel com valor, dia do vencimento, responsável e divisão. O lançamento entra no total do mês após o registro do pagamento. |
+| Despesas da casa | Registrar quem pagou e escolher responsabilidade individual, divisão 50/50 ou percentual personalizado. Consultar o total da casa, quanto cada pessoa pagou e assumiu e seu saldo de acertos. As duas pessoas veem os repasses, que reduzem o saldo sem aumentar as despesas. |
+| Despesas fixas | Cadastrar contas mensais como aluguel com valor, dia do vencimento, quem costuma pagar e divisão padrão. Ao registrar o mês, é possível confirmar ou ajustar quem realmente pagou e a divisão daquele lançamento. Cada despesa fixa entra uma vez por mês. |
 | Educador financeiro | Escolher a Carteira individual ou as Contas da casa, consultar o resumo do mês, comparar com o período anterior e acompanhar os gastos por categoria. As respostas exigem um provedor de IA configurado e autorização de envio na tela. |
 | Open Finance | A conexão bancária está desativada na distribuição Android atual. A Carteira permite lançamentos manuais e importação de extratos. |
 | Metas | Criar metas individuais e do casal, registrar contribuições ou progresso e acompanhar prazos. Metas individuais ficam na conta e metas do casal ficam com as duas contas vinculadas. |

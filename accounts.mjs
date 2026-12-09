@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomInt, randomUUID, scrypt as derive, timin
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { applyWalletAction, emptyWallet } from './wallet-data.mjs';
+import { applyWalletAction, emptyWallet, householdTotals } from './wallet-data.mjs';
 
 const scrypt = promisify(derive);
 const filename = resolve(process.env.STELLARDO_DATA_FILE ?? '.stellardo-data/contas.json');
@@ -230,6 +230,10 @@ function updateHousehold(pair, action) {
     return;
   }
   if (!month || !validAmount || !['eduardo', 'stella'].includes(action.payer)) throw failure(400, 'Confira o mês, o valor e quem pagou.');
+  const { requestId } = action;
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(requestId))) {
+    throw failure(400, 'Não foi possível identificar o lançamento.');
+  }
   if (action.type === 'expense' || action.type === 'fixed') {
     const description = typeof action.description === 'string' ? action.description.trim() : '';
     if (!description || description.length > 60 || !Number.isInteger(action.share) || action.share < 0 || action.share > 100) {
@@ -239,6 +243,8 @@ function updateHousehold(pair, action) {
     if (action.type === 'fixed') {
       if (!Number.isInteger(action.dueDay) || action.dueDay < 1 || action.dueDay > 31) throw failure(400, 'Informe um dia de vencimento de 1 a 31.');
       const fixed = household.fixed ??= [];
+      if (!action.id && requestId && fixed.some(item => item.id === requestId)) return;
+      if (!action.id && requestId) expense.id = requestId;
       const index = fixed.findIndex(item => item.id === action.id);
       if (action.id && (index < 0 || fixed[index].version !== action.version)) throw failure(409, 'Esta despesa fixa mudou. Reabra o formulário.');
       if (!action.id && fixed.length >= 120) throw failure(409, 'A lista chegou ao limite de despesas fixas.');
@@ -248,6 +254,8 @@ function updateHousehold(pair, action) {
       else fixed[index] = { ...item, id: action.id, version: fixed[index].version + 1, active: fixed[index].active };
       return;
     }
+    if (!action.id && requestId && household.expenses.some(item => item.id === requestId)) return;
+    if (!action.id && requestId) expense.id = requestId;
     if (!action.id && action.fixedId) {
       if (!household.fixed?.some(item => item.id === action.fixedId && item.active)) throw failure(409, 'A despesa fixa deixou de estar ativa.');
       if (household.expenses.some(item => item.month === month && item.fixedId === action.fixedId)) throw failure(409, 'Esta despesa fixa já foi registrada neste mês.');
@@ -262,14 +270,13 @@ function updateHousehold(pair, action) {
     }
     return;
   }
-  const sign = payer => payer === 'eduardo' ? 1 : -1;
-  const outstanding = household.expenses.filter(item => item.month === month).reduce((sum, item) =>
-    sum + (item.payer === 'eduardo' ? item.amount : 0) - Math.round(item.amount * item.share / 100), 0)
-    + household.transfers.filter(item => item.month === month).reduce((sum, item) => sum + sign(item.payer) * item.amount, 0);
-  if (outstanding * sign(action.payer) >= 0 || action.amount > Math.abs(outstanding)) {
+  if (requestId && household.transfers.some(item => item.id === requestId)) return;
+  const { outstanding } = householdTotals(household.expenses.filter(item => item.month === month),
+    household.transfers.filter(item => item.month === month));
+  if ((outstanding > 0 ? action.payer !== 'stella' : action.payer !== 'eduardo') || action.amount > Math.abs(outstanding)) {
     throw failure(409, 'O saldo de repasse mudou. Confira os valores atualizados.');
   }
-  household.transfers.push({ month, payer: action.payer, amount: action.amount });
+  household.transfers.push({ ...(requestId && { id: requestId }), month, payer: action.payer, amount: action.amount });
 }
 
 function coupleView(database, user) {

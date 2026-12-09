@@ -50,11 +50,12 @@ export function Choices({ options, value, onChange }) {
   })}</Row>;
 }
 
-export function Form({ fields, initial = {}, label = 'Salvar', onSubmit, onCancel }) {
+export function Form({ fields, initial = {}, label = 'Salvar', onSubmit, onCancel, renderDetails }) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const lock = useRef(false);
+  const activeFields = typeof fields === 'function' ? fields(values) : fields;
   const set = (name, value) => setValues(old => ({ ...old, [name]: value }));
   async function submit() {
     if (lock.current) return;
@@ -62,7 +63,7 @@ export function Form({ fields, initial = {}, label = 'Salvar', onSubmit, onCance
     setLoading(true);
     setError('');
     try {
-      const missing = fields.find(field => field.required && !String(values[field.name] ?? '').trim());
+      const missing = activeFields.find(field => field.required && !String(values[field.name] ?? '').trim());
       if (missing) throw new Error('Preencha ' + missing.label.toLowerCase() + '.');
       await onSubmit(values);
     } catch (cause) {
@@ -73,10 +74,11 @@ export function Form({ fields, initial = {}, label = 'Salvar', onSubmit, onCance
     }
   }
   return <>
-    {fields.map(({ name, options, label: title, required, ...input }) =>
+    {activeFields.map(({ name, options, label: title, required, ...input }) =>
       options ? <View key={name}><Copy strong>{title}</Copy>
         <Choices options={options} value={values[name] ?? ''} onChange={value => set(name, value)} />
       </View> : <Field key={name} label={title} value={values[name] ?? ''} onChangeText={value => set(name, value)} {...input} />)}
+    {renderDetails?.(values)}
     {!!error && <Copy error>{error}</Copy>}
     <Row><Button label={loading ? 'Aguarde…' : label} onPress={submit} disabled={loading} />
       {!!onCancel && <Button label="Cancelar" secondary onPress={onCancel} disabled={loading} />}</Row>

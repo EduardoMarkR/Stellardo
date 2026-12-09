@@ -4,6 +4,47 @@ import { test } from 'node:test';
 import { createSimulator } from './server.mjs';
 import { fitMarketName, syncFitShopping } from '../src/fit-shopping.mjs';
 import { planFitWeek } from '../../fit-menu.mjs';
+import { householdShares, householdTotals } from '../../wallet-data.mjs';
+
+test('despesas do casal calculam as partes, preservam a divisão fixa e registram acertos uma vez', async () => {
+  assert.deepEqual(householdShares(101, 50), [51, 50]);
+  const handle = await createSimulator();
+  const month = '2026-12';
+  async function call(profile, body, expected = 200) {
+    const response = await handle('/preview/' + profile + '/couple', {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify({ month, ...body }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, expected, data.error);
+    return data;
+  }
+  const { pairId } = await call('eduardo');
+  const expense = { type: 'expense', pairId, payer: 'eduardo', amount: 1000 };
+  const personal = { ...expense, requestId: randomUUID(), share: 100, description: 'Despesa individual de teste' };
+  await call('eduardo', personal);
+  await call('eduardo', personal);
+  const fixed = { type: 'fixed', pairId, requestId: randomUUID(), payer: 'eduardo', share: 25,
+    dueDay: 15, amount: 12000, description: 'Despesa fixa de teste' };
+  await call('eduardo', fixed);
+  await call('eduardo', fixed);
+  const { household } = await call('stella');
+  assert.equal(household.fixed.length, 1);
+  assert.equal(household.fixed[0].share, 25);
+  const payment = { ...expense, fixedId: household.fixed[0].id, description: fixed.description, amount: fixed.amount, share: fixed.share };
+  await call('eduardo', payment);
+  await call('stella', payment, 409);
+  const afterPayment = (await call('stella')).household;
+  assert.deepEqual(householdTotals(afterPayment.expenses, afterPayment.transfers),
+    { total: 13000, paid: [13000, 0], assigned: [4000, 9000], outstanding: 9000 });
+  const transfer = { type: 'settlement', pairId, requestId: randomUUID(), payer: 'stella', amount: 3500 };
+  await call('stella', transfer);
+  await call('stella', transfer);
+  await call('stella', { ...transfer, requestId: randomUUID(), amount: 5501 }, 409);
+  const afterTransfer = (await call('eduardo')).household;
+  assert.equal(afterTransfer.expenses.length, 2);
+  assert.equal(afterTransfer.transfers.length, 1);
+  assert.equal(householdTotals(afterTransfer.expenses, afterTransfer.transfers).outstanding, 5500);
+});
 
 test('dois perfis compartilham registros e jogos sem escrever no Supabase', async () => {
   const handle = await createSimulator();

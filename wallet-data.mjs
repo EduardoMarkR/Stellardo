@@ -75,6 +75,25 @@ export function budgetSummary(wallet, month) {
     .map(category => ({ category, spent: spent.get(category) ?? 0, limit: limits.get(category) ?? 0 })) };
 }
 
+export function householdShares(amount, share) {
+  const first = Math.round(amount * share / 100);
+  return [first, amount - first];
+}
+
+export function householdTotals(expenses, transfers) {
+  const paid = [0, 0];
+  const assigned = [0, 0];
+  for (const expense of expenses) {
+    const [first, second] = householdShares(expense.amount, expense.share);
+    paid[expense.payer === 'eduardo' ? 0 : 1] += expense.amount;
+    assigned[0] += first;
+    assigned[1] += second;
+  }
+  const outstanding = transfers.reduce((balance, item) => balance +
+    (item.payer === 'eduardo' ? item.amount : -item.amount), paid[0] - assigned[0]);
+  return { total: paid[0] + paid[1], paid, assigned, outstanding };
+}
+
 function importEntries(wallet, action, id) {
   const account = own(wallet.accounts, action.account);
   verify(Array.isArray(action.rows) && action.rows.length > 0 && action.rows.length <= 200, 'Selecione de 1 a 200 lançamentos por vez.');

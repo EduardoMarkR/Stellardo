@@ -1,32 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Wallet } from 'lucide-react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { adjacentMonth } from '../../wallet-data.mjs';
 import { Button, Card, Label, colors } from './ui';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const period = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const money = amount => brl.format(amount / 100);
-
-export function FeatureHero({ title, caption, icon: Icon, names }) {
-  return <View style={styles.hero}>
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 390 130" preserveAspectRatio="none">
-        <Defs><LinearGradient id="feature" x1="0%" x2="100%" y1="0%" y2="0%">
-          <Stop offset="0%" stopColor="#EDE1F8" /><Stop offset="56%" stopColor="#F4E5F1" /><Stop offset="100%" stopColor="#E1EBFA" />
-        </LinearGradient></Defs>
-        <Rect width="390" height="130" fill="url(#feature)" />
-      </Svg>
-    </View>
-    <View style={styles.flex}>
-      <Label accessibilityRole="header" style={styles.heroTitle}>{title}</Label>
-      <Label style={styles.description}>{caption}</Label>
-    </View>
-    {names ? <View style={styles.avatars}>{names.map((name, index) => <Avatar key={index} name={name} index={index} />)}</View> :
-      Icon && <View style={styles.heroIcon}><Icon size={23} color={colors.brand} strokeWidth={1.6} /></View>}
-  </View>;
-}
 
 function Avatar({ name, index }) {
   return <View style={[styles.avatar, { backgroundColor: index ? '#F5DFEC' : '#DDEAF9' }]}>
@@ -88,12 +68,12 @@ function StatementAction({ label, icon: Icon, onPress, primary, transfer }) {
   </Pressable>;
 }
 
-export function HouseSummary({ names, total, firstPaid, secondPaid, outstanding, onPay }) {
+export function HouseSummary({ names, total, paid, assigned, outstanding, onPay }) {
   return <>
     <Card style={styles.settlement}>
       <View style={styles.line}>
         <View style={[styles.icon, { backgroundColor: '#E6D9F4' }]}><ArrowLeftRight size={15} color={colors.brand} /></View>
-        <Label style={styles.title}>Repasse do mês</Label>
+        <Label style={styles.title}>Saldo de acertos do mês</Label>
       </View>
       <View style={styles.transferBody}>
         <View style={styles.flex}>
@@ -101,19 +81,24 @@ export function HouseSummary({ names, total, firstPaid, secondPaid, outstanding,
             names[0] + ' repassa a ' + names[1]) : 'Sem repasse pendente'}</Label>
           <Label style={styles.amount}>{money(Math.abs(outstanding))}</Label>
         </View>
-        {!!outstanding && <Button secondary onPress={onPay}>Registrar repasse</Button>}
       </View>
+      {!!outstanding && <Button secondary onPress={onPay}>Registrar acerto</Button>}
     </Card>
     <Card style={styles.house}>
       <Label style={styles.description}>Total das despesas</Label>
       <Label style={styles.amount}>{money(total)}</Label>
       <View style={styles.split}>
-        {names.map((name, index) => <View key={index} style={[styles.line, styles.flex]}>
-          <Avatar name={name} index={index} /><View style={styles.flex}>
-            <Label numberOfLines={1} style={styles.description}>{name} pagou</Label>
-            <Label style={styles.paid}>{money(index ? secondPaid : firstPaid)}</Label>
-          </View>
-        </View>)}
+        {names.map((name, index) => {
+          const balance = index === 0 ? outstanding : -outstanding;
+          return <View key={index} style={styles.housePerson}>
+            <View style={styles.line}><Avatar name={name} index={index} /><Label style={styles.title}>{name}</Label></View>
+            <Label style={styles.description}>Pagou {money(paid[index])}</Label>
+            <Label style={styles.description}>Sua parte {money(assigned[index])}</Label>
+            <Label style={[styles.paid, { color: balance > 0 ? '#28634D' : balance < 0 ? '#97466D' : colors.brand }]}>
+              {balance === 0 ? 'Saldo em dia' : (balance > 0 ? 'A receber ' : 'A pagar ') + money(Math.abs(balance))}
+            </Label>
+          </View>;
+        })}
       </View>
     </Card>
   </>;
@@ -129,12 +114,6 @@ export function Tabs({ options, value, onChange }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 124, padding: 16,
-    overflow: 'hidden', borderRadius: 22, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.selected },
-  heroTitle: { fontFamily: 'serif', fontSize: 34, lineHeight: 39, letterSpacing: -1.85, marginBottom: 4 },
-  heroIcon: { alignItems: 'center', justifyContent: 'center', height: 44, width: 44, borderRadius: 14,
-    backgroundColor: '#FFFFFFCC', transform: [{ rotate: '-9deg' }] },
-  avatars: { flexDirection: 'row', gap: 3 },
   avatar: { borderRadius: 20, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   description: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   metrics: { gap: 7 },
@@ -170,6 +149,7 @@ const styles = StyleSheet.create({
   house: { padding: 13 },
   paid: { fontSize: 13, fontWeight: '700' },
   split: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.border, paddingTop: 10, marginTop: 8, gap: 8 },
+  housePerson: { flex: 1, borderRadius: 13, gap: 5, backgroundColor: colors.background, padding: 9 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, borderRadius: 12, padding: 3, backgroundColor: colors.subtle },
   tab: { minHeight: 34, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 9 },
   tabActive: { backgroundColor: colors.panel },
